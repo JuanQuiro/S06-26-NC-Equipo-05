@@ -1,0 +1,414 @@
+% ============================================================
+% DOCUMENTO 6: IMPACTO LEGAL — LEY 32069 Y NUESTRO SISTEMA
+% Plataforma de Automatización para Procesos de Selección - GovTech
+% ============================================================
+\documentclass[12pt,a4paper]{article}
+\usepackage{00-estilo-govtech}
+\usepackage{amsmath}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{textcomp}
+
+\definecolor{warningyellow}{RGB}{255, 192, 0}
+\definecolor{softred}{RGB}{255, 230, 230}
+\definecolor{softgreen}{RGB}{230, 255, 230}
+\definecolor{softblue}{RGB}{230, 240, 255}
+
+\newenvironment{lawbox}[1][]{
+    \begin{center}
+    \begin{tikzpicture}
+    \node[rectangle, draw=primaryblue!40, fill=softblue, 
+          text width=0.9\textwidth, inner sep=12pt, rounded corners=4pt,
+          align=left] (box) {
+}{          
+    };
+    \end{tikzpicture}
+    \end{center}
+}
+
+\newenvironment{impactbox}[1][]{
+    \begin{center}
+    \begin{tikzpicture}
+    \node[rectangle, draw=alertred!40, fill=softred, 
+          text width=0.9\textwidth, inner sep=12pt, rounded corners=4pt,
+          align=left] (box) {
+}{          
+    };
+    \end{tikzpicture}
+    \end{center}
+}
+
+\newenvironment{okbox}[1][]{
+    \begin{center}
+    \begin{tikzpicture}
+    \node[rectangle, draw=successgreen!40, fill=softgreen, 
+          text width=0.9\textwidth, inner sep=12pt, rounded corners=4pt,
+          align=left] (box) {
+}{          
+    };
+    \end{tikzpicture}
+    \end{center}
+}
+
+% ---- Inicio del documento ----
+\begin{document}
+
+\makegovcover{Impacto Legal Ley 32069}{Análisis Normativo y Regulatorio}{06}{1.0}
+
+\tableofcontents
+\newpage
+
+% ============================================================
+\section{¿Por qué esto nos importa?}
+% ============================================================
+
+Nuestro sistema automatiza procesos de selección del Estado peruano. Eso significa que \highlight{no podemos inventar las reglas}: la ley ya las define. Si nuestro motor de reglas no refleja exactamente lo que dice la Ley 32069 y su Reglamento, el sistema produce resultados \danger{inválidos legalmente}.
+
+\vspace{0.5cm}
+\noindent
+\highlight{El problema actual:} Las 28 reglas que diseñamos en el Documento 5 (Lógica de Negocio) referencian artículos de la \textbf{Ley 30225}, que fue \danger{derogada} por la Ley 32069. Además, nuestra estructura de 3 fases no coincide con las 4 subetapas que la ley exige.
+
+\vspace{0.3cm}
+\noindent
+Este documento muestra, paso a paso, qué dice la ley real y qué tenemos que cambiar.
+
+% ============================================================
+\section{¿Cuál es la estructura correcta del proceso?}
+% ============================================================
+
+\clearpage
+
+\vspace*{\fill}
+\begin{figure}[H]
+\centering
+\resizebox{0.92\textwidth}{!}{%
+\begin{tikzpicture}[
+    box/.style={
+        rectangle, rounded corners=5pt, minimum width=10cm, minimum height=1.2cm,
+        text centered, font=\bfseries\color{white}, inner sep=8pt,
+        drop shadow={shadow xshift=0.8pt, shadow yshift=-0.8pt, opacity=0.35}
+    },
+    arr/.style={
+        ->, thick, >=stealth, color=gov-muted!80, line width=1.5pt
+    },
+    desc/.style={
+        text width=4cm, anchor=west, font=\small
+    }
+]
+
+% Cajas principales
+\node[box, fill=gov-primary!85] (admision) at (0, 0) {1. ADMISIÓN DE OFERTAS};
+\node[box, fill=gov-secondary!85] (calificacion) at (0, -3) {2. REVISIÓN DE CALIFICACIÓN};
+\node[box, fill=gov-accent!85] (evaltecnica) at (0, -6) {3. EVALUACIÓN TÉCNICA};
+\node[box, fill=gov-success!85] (evaleconomica) at (0, -9) {4. EVALUACIÓN ECONÓMICA};
+
+% Descripciones
+\node[desc] at (7, 0) {\textbf{¿Solo verificar docs?}\\ \footnotesize\color{gov-muted} Sí, son documentos. No se evalúa capacidad.};
+\node[desc] at (7, -3) {\textbf{¿Tiene capacidad?}\\ \footnotesize\color{gov-muted} RNP vigente, experiencia, capacidad financiera.};
+\node[desc] at (7, -6) {\textbf{¿Qué tan buena es?}\\ \footnotesize\color{gov-muted} Puntaje técnico sobre factores definidos.};
+\node[desc] at (7, -9) {\textbf{¿Cuánto cuesta?}\\ \footnotesize\color{gov-muted} Puntaje económico + fórmula PTP.};
+
+% Flechas
+\draw[arr] (admision) -- (calificacion);
+\draw[arr] (calificacion) -- (evaltecnica);
+\draw[arr] (evaltecnica) -- (evaleconomica);
+
+\end{tikzpicture}%
+}
+\caption{Pirámide normativa de la Ley 32069}
+\end{figure}
+\vspace*{\fill}
+
+\vspace{0.5cm}
+\noindent
+\highlight{¿Y la descalificación?} No es una etapa separada. Ocurre \textit{dentro} de la evaluación económica (Art. 74, 133): si la oferta económica está fuera del rango 95\%--110\% de la cuantía, se descalifica automáticamente.
+
+% ============================================================
+\subsection{¿Qué estamos haciendo mal hoy?}
+% ============================================================
+
+\begin{center}
+\begin{tabular}{p{4.5cm}|p{4.5cm}}
+\hline
+\colorbox{softred}{\textbf{Nuestro diseño}} & \colorbox{softred}{\textbf{La ley real}} \\
+\hline
+1. Calificación & 1. Admisión \\
+2. Evaluación & 2. Calificación \\
+3. Descalificación & 3. Evaluación técnica \\
+--- & 4. Evaluación económica \\
+\hline
+\end{tabular}
+\end{center}
+
+\vspace{0.3cm}
+\noindent
+\danger{Problema:} Mezclamos admisión con calificación. En la ley, \textbf{admitir} es solo revisar que los documentos \textit{existan} (Art. 71). \textbf{Calificar} es evaluar si el postor \textit{tiene capacidad} (Art. 72). No es lo mismo.
+
+% ============================================================
+\section{Subetapa 1: Admisión --- ¿qué documentos necesita?}
+% ============================================================
+
+\subsection{¿Qué dice la ley?}
+
+\begin{lawbox}
+\textbf{Art. 71.} ``La admisión de las ofertas consiste en la verificación de los documentos mínimos señalados en el numeral 69.1 del artículo 69.''
+
+\textbf{Art. 69.1} Los documentos mínimos los define \textbf{cada procedimiento en sus Bases Estándar}. No hay una lista fija en la ley.
+\end{lawbox}
+
+\subsection{¿Qué significa para nosotros?}
+
+\begin{impactbox}
+\textbf{El sistema NO puede tener una lista fija de documentos de admisión.}\\[0.3cm]
+Cada proceso de selección define sus propios documentos mínimos en las Bases. Nuestro sistema debe permitir \textbf{configurar los requisitos de admisión por procedimiento}.
+\end{impactbox}
+
+\subsection{¿Quién hace qué? (Art. 60.5)}
+
+\begin{lawbox}
+``La DEC se encarga de la recepción de ofertas y su remisión a cada uno de los jurados, \textbf{previa revisión de los documentos para la admisión y de los requisitos de calificación}.''
+\end{lawbox}
+
+\noindent
+Esto define los roles en el sistema:
+
+\begin{itemize}
+    \item \highlight{DEC} (Dirección de Contrataciones): Revisa admisión y calificación. Es el \textbf{evaluador administrativo}.
+    \item \highlight{Jurado}: Solo evalúa técnica y económicamente (puntajes). Es el \textbf{evaluador técnico}.
+\end{itemize}
+
+\begin{okbox}
+Nuestro diseño ya separa estos roles (US-09 a US-14). Estamos bien acá.
+\end{okbox}
+
+% ============================================================
+\section{Subetapa 2: Calificación --- ¿qué requisitos evaluar?}
+% ============================================================
+
+\subsection{¿Qué dice la ley?}
+
+\begin{lawbox}
+\textbf{Art. 72.1.} ``Los requisitos de calificación permiten determinar si los postores cuentan con las \textbf{capacidades y aptitudes} para ejecutar el contrato.''
+\end{lawbox}
+
+\noindent
+Y para ser postor, solo hay \highlight{2 requisitos universales} (Art. 22.2):
+
+\begin{enumerate}
+    \item \textbf{Inscripción vigente en el RNP} (Registro Nacional de Proveedores)
+    \item \textbf{No tener impedimentos} para contratar con el Estado
+\end{enumerate}
+
+\subsection{¿Qué significa para nosotros?}
+
+\begin{impactbox}
+\textbf{Los requisitos de calificación tampoco son fijos.} Las Bases los definen según el tipo de procedimiento.\\[0.3cm]
+Nuestro sistema debe:
+\begin{itemize}
+    \item \textbf{Verificar automáticamente} RNP vigente e impedimentos (vía interoperabilidad con RNP)
+    \item \textbf{Permitir configurar} requisitos adicionales de calificación por procedimiento
+\end{itemize}
+\end{impactbox}
+
+% ============================================================
+\section{Subetapa 3 y 4: Evaluación --- los puntajes tienen topes}
+% ============================================================
+
+\clearpage
+\subsection{El número más importante de toda la ley}
+
+\vspace*{\fill}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\node[rectangle, draw=gov-warning!60, fill=gov-warning!8,
+      text width=0.85\textwidth, inner sep=14pt, rounded corners=6pt,
+      align=center, font=\large, text=gov-text,
+      drop shadow={shadow xshift=1pt, shadow yshift=-1pt, opacity=0.3}] {
+      \textbf{\LARGE 100 pts máximo total}\\[0.3cm]
+      \large\color{gov-muted} Y la oferta económica no puede valer más de \textbf{40 pts}
+      };
+\end{tikzpicture}
+\caption{Límite de puntuación según Ley 32069}
+\end{figure}
+\vspace*{\fill}
+
+\begin{lawbox}
+\textbf{Art. 75.1 Reglamento.} ``La suma de los puntajes máximos de los factores de evaluación es equivalente a \textbf{cien puntos}. El factor de evaluación correspondiente a la oferta económica \textbf{no puede superar los cuarenta puntos}.''
+\end{lawbox}
+
+\subsection{¿Cómo se calcula el puntaje total?}
+
+Si la evaluación económica se hace después de la técnica (que es lo normal), se usa esta \highlight{fórmula oficial}:
+
+\begin{center}
+\fbox{\Large $\displaystyle \text{PTP} = C_1 \times P_t + C_2 \times P_e$}
+\end{center}
+
+\noindent
+Donde:
+\begin{itemize}
+    \item \textbf{PTP}: Puntaje Total del Postor
+    \item \textbf{P\textsubscript{t}}: Puntaje técnico (máx 100 pts)
+    \item \textbf{P\textsubscript{e}}: Puntaje económico (máx 40 pts)
+    \item \textbf{C\textsubscript{1}, C\textsubscript{2}}: Coeficientes definidos en las Bases Estándar
+\end{itemize}
+
+\subsection{Excepción importante (Art. 75.1)}
+
+Para \textbf{licitación pública abreviada de bienes homologados}:
+\begin{itemize}
+    \item La oferta económica puede valer hasta \textbf{70 pts}
+    \item El resto se distribuye entre factores técnicos
+\end{itemize}
+
+\subsection{¿Qué significa para nosotros?}
+
+\begin{impactbox}
+\textbf{Nuestro motor de puntajes debe respetar estos topes:}\\[0.3cm]
+\begin{itemize}
+    \item \danger{Puntaje total máximo: 100 pts} (nuestro diseño actual no tiene este límite)
+    \item \danger{Oferta económica máximo: 40 pts} (salvo bienes homologados, que es 70 pts)
+    \item Implementar la fórmula \textbf{PTP = C1×Pt + C2×Pe}
+    \item Los coeficientes C1 y C2 deben ser \textbf{configurables por procedimiento}
+\end{itemize}
+\end{impactbox}
+
+% ============================================================
+\section{Descalificación automática por precio (Art. 133)}
+% ============================================================
+
+\begin{lawbox}
+``Deben encontrarse en el rango entre el \textbf{95\% y 110\%} de la cuantía de la contratación. Los evaluadores descalifican las propuestas que no cumplan el referido rango.''
+\end{lawbox}
+
+\subsection{¿Qué significa para nosotros?}
+
+\begin{impactbox}
+\textbf{El sistema debe descalificar automáticamente} ofertas fuera del rango 95\%--110\% de la cuantía.\\[0.3cm]
+Esto no es una revisión manual --- es una \highlight{regla de negocio automática} que se aplica durante la evaluación económica.
+\end{impactbox}
+
+% ============================================================
+\section{Impedimentos --- ¿quién no puede contratar?}
+% ============================================================
+
+La Ley 32069 (Art. 30) define \highlight{4 categorías de impedimentos}:
+
+\begin{enumerate}
+    \item \textbf{Personales:} Autoridades, funcionarios o servidores públicos que participan en la contratación (7 subtipos, definidos en el Reglamento)
+    \item \textbf{Parentesco:} Parientes hasta 2\textdegree{} de consanguinidad y 2\textdegree{} de afinidad (cónyuge, conviviente, etc.)
+    \item \textbf{Personas jurídicas:} Empresas vinculadas a personas impedidas
+    \item \textbf{Sanciones:} Proveedores sancionados administrativa, civil o penalmente
+\end{enumerate}
+
+\subsection{¿Y la FUP? (esto es clave)}
+
+\begin{lawbox}
+\textbf{Art. 31 Ley.} ``La Ficha Única del Proveedor (FUP) del RNP consolida la información relevante de los proveedores... Las entidades contratantes \textbf{no pueden exigir a los proveedores la información que conste en la FUP}.''
+\end{lawbox}
+
+\subsection{¿Qué significa para nosotros?}
+
+\begin{impactbox}
+\textbf{El sistema NO debe pedir al postulante que suba documentos de impedimentos.}\\[0.3cm]
+La FUP ya los tiene. Nuestro sistema debe \textbf{consultar la FUP vía interoperabilidad} (API con el RNP).\\[0.3cm]
+Esto cambia el flujo de varias US:
+\begin{itemize}
+    \item En vez de ``subir declaración jurada de impedimentos'' → consultar FUP automáticamente
+    \item El postulante solo sube lo que la FUP \textbf{no} tiene
+    \item La DEC verifica que la FUP esté vigente, no que los documentos estén correctos
+\end{itemize}
+\end{impactbox}
+
+% ============================================================
+\section{¿Y la bonificación MYPE? (Art. 75.5)}
+% ============================================================
+
+\begin{lawbox}
+``En los procedimientos de selección o ítems cuya cuantía corresponda a una modalidad abreviada, las bases estándar contemplan bonificaciones en el puntaje a las micro y pequeñas empresas.''
+\end{lawbox}
+
+\noindent
+\textbf{Implicancia:} El sistema debe tener una bandera ``tipo de postor'' (MYPE / no MYPE) y aplicar la bonificación correspondiente cuando el procedimiento lo permita. Es configurable por Bases.
+
+% ============================================================
+\section{Resumen: Todo lo que tenemos que cambiar}
+% ============================================================
+
+\begin{center}
+\begin{tabular}{p{4.5cm}|p{4.5cm}}
+\hline
+\colorbox{softred}{\textbf{Lo que tenemos hoy}} & \colorbox{softred}{\textbf{Lo que necesitamos}} \\
+\hline
+3 fases: calificación, evaluación, descalificación & 
+4 subetapas: admisión $\to$ calificación $\to$ evaluación técnica $\to$ evaluación económica \\
+\hline
+Artículos referencian Ley 30225 (derogada) & 
+Actualizar todas las referencias a Ley 32069 y DS 009-2025-EF \\
+\hline
+Docs de admisión fijos & 
+Parametrizables por procedimiento (las Bases deciden) \\
+\hline
+Requisitos de calificación fijos & 
+Parametrizables por procedimiento \\
+\hline
+Puntaje sin tope explícito & 
+Tope 100 pts total + oferta económica $\leq$ 40 pts \\
+\hline
+Fórmula de puntaje propia & 
+Implementar PTP = C1$\times$Pt + C2$\times$Pe \\
+\hline
+Postulante sube todo & 
+Consultar FUP vía interoperabilidad para impedimentos \\
+\hline
+Descalificación como etapa & 
+Descalificación automática por rango 95\%--110\% \\
+\hline
+Sin soporte MYPE & 
+Bonificación configurable para MYPE \\
+\hline
+Reglas en 3 fases (28 reglas) & 
+Re-mapear las 28 reglas a las 4 subetapas reales \\
+\hline
+\end{tabular}
+\end{center}
+
+% ============================================================
+\section{¿Qué NO cambia?}
+% ============================================================
+
+\begin{okbox}
+\textbf{Buenas noticias:} Varias cosas ya las tenemos bien:\\[0.3cm]
+\begin{itemize}
+    \item \ok{Separación de roles} DEC (revisión administrativa) y Jurado (evaluación técnica) --- OK
+    \item \ok{Declaración jurada como mecanismo} de verificación --- válido (la ley lo usa)
+    \item \ok{Flujo de aprobación/rechazo} con comentarios --- correcto
+    \item \ok{Integración con repositorio documental} --- correcto, la ley exige trazabilidad
+    \item \ok{Mecanismo de apelación/subsanación} --- correcto, la ley contempla plazos
+\end{itemize}
+\end{okbox}
+
+% ============================================================
+\section{Próximos pasos}
+% ============================================================
+
+Basado en todo lo anterior, estas son las acciones concretas:
+
+\begin{enumerate}
+    \item \highlight{Re-mapear las 28 reglas} del Documento 5 a las 4 subetapas reales (admisión, calificación, evaluación técnica, evaluación económica)
+    \item \highlight{Actualizar las US del Trello} que referencian artículos de la Ley 30225 → Ley 32069
+    \item \highlight{Agregar US de interoperabilidad con RNP/FUP} — consultar impedimentos vía API
+    \item \highlight{Implementar topes de puntaje} (100 pts total, 40 pts económico) en el motor de reglas
+    \item \highlight{Implementar descalificación automática} por rango 95\%--110\%
+    \item \highlight{Agregar soporte MYPE} como factor configurable
+    \item \highlight{Parametrizar las Bases} para que cada procedimiento defina sus propios requisitos
+\end{enumerate}
+
+\vspace{1cm}
+\begin{center}
+\rule{0.4\textwidth}{1pt}\\[0.3cm]
+{\color{darkgray}\small Fin del documento --- Siguiente paso: actualizar el motor de reglas}
+\end{center}
+
+\end{document}

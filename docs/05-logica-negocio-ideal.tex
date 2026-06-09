@@ -1,0 +1,2022 @@
+% ============================================================
+% DOCUMENTO 5: LÓGICA DE NEGOCIO IDEAL — PASO A PASO
+% Plataforma de Automatización para Procesos de Selección - GovTech
+% ============================================================
+\documentclass[12pt,a4paper]{report}
+\usepackage{00-estilo-govtech}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{textcomp}
+
+\definecolor{codebg}{RGB}{248, 248, 248}
+\definecolor{ruleblue}{RGB}{230, 240, 255}
+
+\lstdefinestyle{pseudocode}{
+    backgroundcolor=\color{codebg},
+    basicstyle=\footnotesize\ttfamily,
+    frame=single,
+    numbers=left,
+    numberstyle=\tiny,
+    breaklines=true,
+    columns=fullflexible,
+    xleftmargin=1em,
+    framexleftmargin=0.8em,
+    extendedchars=true,
+    inputencoding=utf8,
+    literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+             {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+             {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {ü}{{\"u}}1 {Ü}{{\"U}}1
+             {°}{{\textdegree}}1 {º}{{\textordmasculine}}1
+             {—}{{---}}1
+}
+
+\begin{document}
+
+\makegovcover{Lógica de Negocio Ideal}{Pseudocódigo, Fórmulas y Motor de Reglas}{05}{1.0}
+
+\tableofcontents
+\newpage
+
+% ============================================================
+% INTRODUCCIÓN
+% ============================================================
+\section{Introducción}
+
+Este documento describe la \textbf{lógica de negocio ideal} de la plataforma. No es teoría ni arquitectura general: es el \textbf{paso a paso exacto} de cómo funciona cada módulo, cada regla, cada cálculo, cada decisión. Es lo que un desarrollador necesita para implementar el sistema sin ambigüedades.
+
+\subsection{Convenciones}
+\begin{itemize}
+    \item \texttt{→} indica transición de estado o flujo
+    \item \textbf{[GUARD]} indica una condición que debe cumplirse
+    \item \textbf{[ACTION]} indica una acción ejecutada por el sistema
+    \item \textbf{[USER]} indica una acción del usuario
+    \item \texttt{CHECK()} indica una validación ejecutada por el motor
+    \item Los IDs de regla siguen el formato \texttt{TIPO-CATEGORÍA-NNN}
+\end{itemize}
+
+% ============================================================
+% PARTE 1: MÓDULO DE PREPARACIÓN
+% ============================================================
+\part{Módulo de Preparación (Postulante)}
+
+% ============================================================
+% CAP 1: CICLO DE VIDA DEL PROCEDIMIENTO
+% ============================================================
+\chapter{Ciclo de Vida del Procedimiento}
+
+\clearpage
+\section{Estados del Procedimiento}
+
+\vspace*{\fill}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    state/.style={
+        rectangle, rounded corners=5pt, minimum width=3.5cm, minimum height=0.9cm,
+        align=center, font=\small\bfseries, inner sep=5pt,
+        drop shadow={shadow xshift=0.5pt, shadow yshift=-0.5pt, opacity=0.3}
+    },
+    lbl/.style={font=\footnotesize, color=gov-muted}
+]
+
+% Fila 1
+\node[state, fill=gov-lightbg, draw=gov-muted!60, text=gov-text] (CREADO) at (0, 0) {CREADO};
+\node[state, fill=gov-primary!10, draw=gov-primary!70, text=gov-primary!90] (BASES) at (5, 0) {BASES\\CARGADAS};
+\node[state, fill=gov-primary!10, draw=gov-primary!70, text=gov-primary!90] (PARSEADO) at (10, 0) {PARSEADO\\OK};
+
+% Fila 2
+\node[state, fill=gov-warning!10, draw=gov-warning!70, text=gov-text] (VERIFICADO) at (10, -3) {VERIFICADO\\POR USUARIO};
+\node[state, fill=gov-success!12, draw=gov-success!70, text=gov-success!95] (EN_PROGRESO) at (0, -3) {EN\\PROGRESO};
+\node[state, fill=gov-success!12, draw=gov-success!70, text=gov-success!95] (PROPUESTA) at (5, -3) {PROPUESTA\\LISTA};
+\node[state, fill=gov-success!20, draw=gov-success!80, text=gov-success!98] (PRESENTADO) at (10, -6) {PRESENTADO};
+
+% Fila 3
+\node[state, fill=gov-danger!8, draw=gov-danger!70, text=gov-danger!90] (OBSERVADO) at (10, -9) {OBSERVADO /\\RECHAZADO};
+
+% Flechas fila 1
+\draw[arrow] (CREADO) -- node[lbl, above] {Usuario carga PDF} (BASES);
+\draw[arrow] (BASES) -- node[lbl, above] {Sistema parsea} (PARSEADO);
+
+% Flechas fila 2
+\draw[arrow] (PARSEADO) -- node[lbl, right] {Usuario verifica} (VERIFICADO);
+\draw[arrow] (VERIFICADO.west) -- ++(-1.5,0) node[lbl, above] {Ok} |- (EN_PROGRESO.east);
+\draw[arrow] (EN_PROGRESO) -- node[lbl, above] {Completa secciones} (PROPUESTA);
+\draw[arrow] (PROPUESTA) -- ++(1.5,0) |- node[lbl, above] {Checklist OK} (PRESENTADO.west);
+
+% Flechas fila 3
+\draw[arrow] (VERIFICADO) -- node[lbl, right] {Incorrecto} (OBSERVADO);
+\draw[arrow, dashed] (OBSERVADO.west) -- ++(-2,0) node[lbl, above] {Recarga} |- (BASES.west);
+
+\end{tikzpicture}
+\caption{Diagrama de estados del procedimiento}
+\end{figure}
+\vspace*{\fill}
+
+\section{Transiciones de Estado Detalladas}
+
+\subsection{CREACIÓN → BASES\_CARGADAS}
+\begin{itemize}
+    \item \textbf{[USER]} Selecciona ``Nuevo Procedimiento'' e ingresa: tipo (LP, CP, SIE, etc.), entidad convocante, número de procedimiento SEACE.
+    \item \textbf{[USER]} Sube archivo PDF de las bases.
+    \item \textbf{[GUARD]} El PDF debe ser legible por máquina o tener capa OCR. Peso máximo: 50MB.
+    \item \textbf{[ACTION]} Sistema almacena el PDF en \texttt{/procedimientos/\{id\}/bases/} y lo envía al pipeline de parseo.
+\end{itemize}
+
+\subsection{BASES\_CARGADAS → PARSEADO}
+\begin{itemize}
+    \item \textbf{[ACTION]} Pipeline de parseo (ver Capítulo 2).
+    \item \textbf{[GUARD]} Si el parseo falla completamente (0\% de extracción), el estado vuelve a BASES\_CARGADAS con flag \texttt{parseo\_fallido=true} y se activa la carga asistida.
+\end{itemize}
+
+\subsection{PARSEADO → VERIFICADO}
+\begin{itemize}
+    \item \textbf{[USER]} Revisa los datos extraídos: requisitos, factores de evaluación, cronograma, anexos.
+    \item \textbf{[USER]} Corrige o completa campos que el sistema haya identificado con baja confianza ($<70\%$).
+    \item \textbf{[ACTION]} Si el usuario confirma, se crea la estructura de la propuesta.
+\end{itemize}
+
+\subsection{VERIFICADO → EN\_PROGRESO}
+\begin{itemize}
+    \item \textbf{[ACTION]} Sistema genera la plantilla de propuesta técnica y económica.
+    \item \textbf{[ACTION]} Sistema ejecuta el mapeo inicial del perfil del proveedor contra los requisitos.
+\end{itemize}
+
+% ============================================================
+% CAP 2: PIPELINE DE PARSEO DE BASES
+% ============================================================
+\chapter{Pipeline de Parseo de Bases}
+
+\clearpage
+\section{Arquitectura del Pipeline}
+
+\vspace*{\fill}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    stepnode/.style={
+        rectangle, rounded corners=4pt, minimum width=3cm, minimum height=0.8cm,
+        align=center, font=\small, text=white, inner sep=5pt,
+        drop shadow={shadow xshift=0.5pt, shadow yshift=-0.5pt, opacity=0.3}
+    },
+    data/.style={
+        cylinder, shape border rotate=90, minimum width=2cm, minimum height=1cm,
+        draw=gov-muted!60, fill=gov-lightbg, font=\tiny, align=center, text=gov-text, inner sep=3pt,
+        drop shadow={shadow xshift=0.5pt, shadow yshift=-0.5pt, opacity=0.3}
+    },
+    arr/.style={->, >=stealth, thick, color=gov-muted!80}
+]
+
+% Fila 1: Pasos 1-3
+\node[stepnode, fill=gov-primary] (ocr) at (0, 0) {\textbf{Paso 1}\\Extracción de Texto\\(PDF $\rightarrow$ String)};
+\node[stepnode, fill=gov-secondary] (split) at (5, 0) {\textbf{Paso 2}\\Segmentación\\por Secciones};
+\node[stepnode, fill=gov-primary!80] (ner) at (10, 0) {\textbf{Paso 3}\\Extracción de Entidades\\(NER + Reglas)};
+
+% Fila 2: Pasos 4-6
+\node[stepnode, fill=gov-accent] (struct) at (10, -3) {\textbf{Paso 4}\\Estructuración\\en JSON};
+\node[stepnode, fill=gov-success] (conf) at (5, -3) {\textbf{Paso 5}\\Cálculo de\\Confianza};
+\node[stepnode, fill=gov-text] (verif) at (0, -3) {\textbf{Paso 6}\\Verificación Humana};
+
+% Datos
+\node[data, fill=gov-primary!10] (pdf) at (0, 2.5) {PDF\\Bases};
+\node[data, fill=gov-primary!10] (model) at (10, 2.5) {Modelo\\Ley 32069};
+\node[data, fill=gov-success!10] (output) at (8, -3) {JSON\\Estructurado};
+
+% Flechas fila 1
+\draw[arr] (ocr) -- (split);
+\draw[arr] (split) -- (ner);
+
+% Flechas fila 2
+\draw[arr] (ner) -- (struct);
+\draw[arr] (struct) -- (conf);
+\draw[arr] (conf) -- (verif);
+
+% Flechas datos
+\draw[arr] (pdf) -- (ocr);
+\draw[arr] (model) -- (ner);
+\draw[arr] (conf.east) -- (output.west);
+
+\end{tikzpicture}
+\caption{Pipeline de parseo de bases}
+\end{figure}
+\vspace*{\fill}
+
+\section{Paso 1: Extracción de Texto}
+
+\begin{lstlisting}[style=pseudocode, caption={Algoritmo de extracción de texto}]
+FUNCTION extraer_texto(PDF_path):
+    // Intento 1: Extraccion directa (PDF con texto incrustado)
+    texto = PDF.read_text(PDF_path)
+    IF texto.length > 100:
+        RETURN {texto, metodo: "directo", confianza: 0.95}
+    
+    // Intento 2: OCR con Tesseract
+    imagenes = PDF.to_images(PDF_path, dpi=300)
+    texto_ocr = ""
+    FOR each img in imagenes:
+        texto_ocr += Tesseract.ocr(img, lang="spa")
+    
+    // Post-procesamiento OCR
+    texto_ocr = corregir_artefactos(texto_ocr)
+    // "|a" -> "la", "c|aro" -> "claro", etc.
+    
+    RETURN {texto_ocr, metodo: "ocr", confianza: 0.75}
+END FUNCTION
+\end{lstlisting}
+
+\section{Paso 2: Segmentación por Secciones}
+
+El sistema identifica las secciones típicas de las bases estandarizadas:
+
+\begin{longtable}{C{2.5cm}R{3.5cm}R{5.5cm}C{1.5cm}}
+\toprule
+\textbf{Sección} & \textbf{Palabras Clave} & \textbf{Contenido Esperado} & \textbf{Obligatoria} \\
+\midrule
+\endhead
+Generales & ``GENERALIDADES'', ``OBJETO'', ``FINALIDAD'' & Objeto de la convocatoria, base legal, alcance & Sí \\
+\midrule
+Requisitos & ``REQUISITOS'', ``CALIFICACIÓN'', ``SOLVENCIA'' & Requisitos mínimos, documentación obligatoria & Sí \\
+\midrule
+Factores & ``FACTORES'', ``EVALUACIÓN'', ``PUNTAJE'' & Criterios de evaluación y ponderación & Sí \\
+\midrule
+Cronograma & ``CRONOGRAMA'', ``PLAZOS'', ``ETAPAS'' & Fechas clave del proceso & Sí \\
+\midrule
+Anexos & ``ANEXOS'', ``FORMATOS'', ``DECLARACIONES'' & Formatos obligatorios a presentar & Sí \\
+\midrule
+TDR & ``TÉRMINOS'', ``REFERENCIA'', ``ESPECIFICACIONES'' & Especificaciones técnicas del objeto & Sí \\
+\midrule
+Garantías & ``GARANTÍAS'', ``FIANZA'', ``CARTA FIANZA'' & Tipos y montos de garantías & No \\
+\midrule
+Contrato & ``CONTRATO'', ``CLAUSULAS'', ``MODELO'' & Modelo de contrato & No \\
+\bottomrule
+\end{longtable}
+\captionof{table}{Secciones identificadas por el segmentador}
+
+\begin{lstlisting}[style=pseudocode, caption={Algoritmo de segmentación}]
+FUNCTION segmentar(texto):
+    secciones = {}
+    patrones_seccion = {
+        "generales": ["generalidades", "objeto de la", "finalidad"],
+        "requisitos": ["requisitos", "calificación", "solvencia"],
+        "factores": ["factores de evaluación", "criterios", "ponderación", "puntaje"],
+        "cronograma": ["cronograma", "plazos", "etapas del proceso"],
+        "anexos": ["anexos", "formatos", "declaración jurada"],
+        "tdr": ["términos de referencia", "especificaciones técnicas"],
+        "garantias": ["garantía", "fianza", "carta fianza"],
+        "contrato": ["modelo de contrato", "cláusulas"]
+    }
+    
+    FOR each (seccion, keywords) in patrones_seccion:
+        inicio = buscar_primera_coincidencia(texto, keywords)
+        IF inicio != -1:
+            // Buscar el fin de la seccion (siguiente titulo)
+            fin = buscar_siguiente_titulo(texto, inicio + 1)
+            secciones[seccion] = texto[inicio:fin]
+    
+    RETURN secciones
+END FUNCTION
+\end{lstlisting}
+
+\section{Paso 3: Extracción de Entidades (NER + Reglas)}
+
+\subsection{Extracción de Requisitos de Calificación}
+
+\begin{lstlisting}[style=pseudocode, caption={Extracción de requisitos}]
+FUNCTION extraer_requisitos(texto_requisitos):
+    requisitos = []
+    
+    // Patrones para identificar requisitos
+    patrones = [
+        // Experiencia
+        {tipo: "EXPERIENCIA", 
+         regex: "experiencia|contratos similares|(\\d+) años"},
+        // Personal
+        {tipo: "PERSONAL",
+         regex: "personal clave|profesional|jefe de proyecto|ingeniero"},
+        // Certificaciones
+        {tipo: "CERTIFICACION",
+         regex: "certificación|ISO|licencia|permiso"},
+        // Capacidad financiera
+        {tipo: "FINANCIERO",
+         regex: "liquidez|endeudamiento|facturación|capital"},
+        // Documentacion legal
+        {tipo: "LEGAL",
+         regex: "RUC|vigencia|poderes|representación|inhabilitado"}
+    ]
+    
+    FOR each patron in patrones:
+        matches = regex.findall(texto_requisitos, patron.regex)
+        FOR each match in matches:
+            requisito = {
+                id: generar_uuid(),
+                tipo: patron.tipo,
+                texto: match.texto_completo,
+                obligatorio: contiene_palabra(match, "obligatorio|requisito mínimo|deberá"),
+                cantidad: extraer_numero(match),
+                unidad: extraer_unidad(match), // "años", "contratos", "soles"
+                confianza: match.score
+            }
+            requisitos.append(requisito)
+    
+    RETURN requisitos
+END FUNCTION
+\end{lstlisting}
+
+\subsection{Extracción de Factores de Evaluación}
+
+La extracción de factores es CRÍTICA porque define cómo se va a puntuar:
+
+\begin{lstlisting}[style=pseudocode, caption={Extracción de factores de evaluación}]
+FUNCTION extraer_factores(texto_factores):
+    factores = []
+    
+    // Buscar tablas de factores tipicas
+    // Formato: "FACTOR | PESO(%) | CRITERIO"
+    tablas = detectar_tablas(texto_factores)
+    
+    FOR each tabla in tablas:
+        filas = tabla.extraer_filas()
+        FOR each fila in filas:
+            factor = {
+                nombre: fila.columna(0),
+                peso: parse_porcentaje(fila.columna(1)),
+                criterio: fila.columna(2),
+                tipo: determinar_tipo_factor(fila.columna(0)),
+                // ECONOMICO, EXPERIENCIA, PERSONAL, METODOLOGIA, etc.
+            }
+            factores.append(factor)
+    
+    // Si no se detectaron tablas, buscar texto
+    IF factores.length == 0:
+        factores = extraer_factores_desde_texto(texto_factores)
+    
+    // Validar que los pesos sumen 100%
+    suma_pesos = SUM(factores.peso)
+    IF suma_pesos != 100:
+        factores = normalizar_pesos(factores, suma_pesos)
+        factores.flag_pesos_normalizados = true
+    
+    RETURN factores
+END FUNCTION
+\end{lstlisting}
+
+\subsection{Extracción del Cronograma}
+
+\begin{lstlisting}[style=pseudocode, caption={Extracción del cronograma}]
+FUNCTION extraer_cronograma(texto_cronograma):
+    hitos = []
+    
+    // Detectar: "ACTIVIDAD | PLAZO | FECHA"
+    lineas = texto_cronograma.split("\n")
+    FOR each linea in lineas:
+        fechas = detectar_fechas(linea) // "dd/mm/aaaa" o "dd de mes de aaaa"
+        IF fechas.length > 0:
+            hitos.append({
+                actividad: extraer_actividad(linea, fechas),
+                fecha: fechas[0],
+                tipo: clasificar_hito(linea),
+                // CONVOCATORIA, CONSULTAS, ABSOLUCION, PRESENTACION, etc.
+                dias_para_cierre: calcular_dias_restantes(fechas[0])
+            })
+    
+    hitos = ordenar_por_fecha(hitos)
+    RETURN hitos
+END FUNCTION
+\end{lstlisting}
+
+\subsection{Extracción de Anexos Obligatorios}
+
+\begin{lstlisting}[style=pseudocode, caption={Identificación de anexos}, breaklines=true]
+FUNCTION extraer_anexos(texto_completo):
+    anexos = []
+    
+    // Buscar: "Anexo N° X: ...", "Formato N° X: ..."
+    patron_anexo = "(Anexo|Formato|Declaración)\\s*(N[°º]\\s*\\d+)?\\s*[:-]?\\s*([^\\n]+)"
+    matches = regex.findall(texto_completo, patron_anexo)
+    
+    FOR each match in matches:
+        anexos.append({
+            numero: match.numero,
+            nombre: match.nombre,
+            tipo: clasificar_anexo(match.nombre),
+            // DECLARACION_JURADA, CERTIFICADO, FORMATO, etc.
+            obligatorio: match.contiene_obligatorio,
+            tiene_formato: match.contiene_formato_adjunto,
+            confianza: match.score
+        })
+    
+    RETURN anexos
+END FUNCTION
+\end{lstlisting}
+
+\section{Paso 4: Estructuración en JSON}
+
+Una vez extraídos los datos, se estructuran en un formato canónico:
+
+\begin{lstlisting}[style=pseudocode, caption={Estructura canónica de salida del parseo}]
+{
+  "procedimiento": {
+    "id_seace": "LP-2026-00123",
+    "entidad": "MUNICIPALIDAD DE LIMA",
+    "objeto": "Servicio de mantenimiento de equipos",
+    "tipo": "LICITACION_PUBLICA",
+    "monto_referencial": 1250000.00,
+    "moneda": "PEN",
+    "base_legal": ["Ley 32069", "DS 009-2025-EF"]
+  },
+  "requisitos": [
+    {
+      "id": "REQ-001",
+      "tipo": "EXPERIENCIA",
+      "descripcion": "Acreditar 2 contratos similares en los ultimos 5 anos",
+      "cantidad": 2,
+      "unidad": "contratos",
+      "ventana_anios": 5,
+      "obligatorio": true,
+      "confianza": 0.92
+    }
+  ],
+  "factores_evaluacion": [
+    {
+      "nombre": "Precio",
+      "peso": 40,
+      "tipo": "ECONOMICO",
+      "subfactor": false
+    },
+    {
+      "nombre": "Experiencia del Postulante",
+      "peso": 20,
+      "tipo": "EXPERIENCIA",
+      "subfactores": [
+        {"nombre": "Anios de experiencia", "peso": 10},
+        {"nombre": "Monto acumulado", "peso": 10}
+      ]
+    }
+  ],
+  "cronograma": [
+    {"actividad": "Convocatoria", "fecha": "2026-06-01"},
+    {"actividad": "Presentacion propuestas", "fecha": "2026-06-30"},
+    {"actividad": "Otorgamiento Buena Pro", "fecha": "2026-07-15"}
+  ],
+  "anexos": [
+    {"numero": 1, "nombre": "Declaracion Jurada", "tipo": "DECLARACION", "obligatorio": true},
+    {"numero": 2, "nombre": "Carta de Presentacion", "tipo": "FORMATO", "obligatorio": true}
+  ],
+  "metricas_parseo": {
+    "total_campos": 45,
+    "extraidos_automaticamente": 38,
+    "confianza_promedio": 0.84
+  }
+}
+\end{lstlisting}
+
+% ===========================================================%
+% CAP 3: MAPEO DE REQUISITOS CONTRA PERFIL
+% ===========================================================%
+\chapter{Mapeo de Requisitos contra Perfil del Proveedor}
+
+\clearpage
+\section{El Algoritmo de Matching}
+
+\vspace*{\fill}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[govscale,
+    box/.style={
+        rectangle, rounded corners=5pt, minimum width=10cm, minimum height=4cm,
+        draw=gov-primary!60, fill=gov-lightbg, font=\small, text=gov-text,
+        drop shadow={shadow xshift=0.5pt, shadow yshift=-0.5pt, opacity=0.3}
+    },
+    item/.style={
+        rectangle, rounded corners=3pt, minimum width=8cm, minimum height=0.6cm,
+        draw=gov-secondary!40, fill=gov-white, font=\footnotesize, text=gov-text,
+        drop shadow={shadow xshift=0.5pt, shadow yshift=-0.5pt, opacity=0.2}
+    }
+]
+
+\node[box] at (5,0) {};
+\node[fill=gov-primary, text=white, font=\bfseries\small, rounded corners=3pt,
+      drop shadow={shadow xshift=0.5pt, shadow yshift=-0.5pt, opacity=0.3}] at (5,2.2) {MOTOR DE MATCHING};
+
+\node[item, fill=gov-success!10, draw=gov-success!40] at (5,1.4) {REQ: 2 contratos similares \hfill PERFIL: 5 contratos $\rightarrow$ \textbf{CUMPLE}};
+\node[item, fill=gov-warning!8, draw=gov-warning!40] at (5,0.6) {REQ: Jefe de Proyecto con 5 años \hfill PERFIL: 3 años $\rightarrow$ \textbf{PARCIAL}};
+\node[item, fill=gov-danger!8, draw=gov-danger!40] at (5,-0.2) {REQ: Certificación ISO 9001 \hfill PERFIL: No registrada $\rightarrow$ \textbf{NO CUMPLE}};
+\node[item, fill=gov-success!10, draw=gov-success!40] at (5,-1.0) {REQ: Liquidez $\ge$ 1.5 \hfill PERFIL: 2.1 $\rightarrow$ \textbf{CUMPLE}};
+\node[item, fill=gov-danger!8, draw=gov-danger!40] at (5,-1.8) {REQ: Facturación $\ge$ S/ 500K \hfill PERFIL: S/ 320K $\rightarrow$ \textbf{NO CUMPLE}};
+
+\end{tikzpicture}
+\caption{Ejemplo de matching requisitos vs. perfil}
+\end{figure}
+\vspace*{\fill}
+
+\section{El Perfil del Proveedor}
+
+\begin{lstlisting}[style=pseudocode, caption={Estructura del perfil del proveedor}]
+{
+  "proveedor": {
+    "ruc": "20123456789",
+    "razon_social": "CONSTRUCTORA EJEMPLO S.A.C.",
+    "datos_legales": {
+      "representante_legal": "Juan Perez",
+      "cargo": "Gerente General",
+      "vigencia_poderes": "2026-12-31",
+      "ruc_activo": true,
+      "ruc_habido": true
+    },
+    "experiencia": [
+      {
+        "entidad": "MUNICIPALIDAD DE MIRAFLORES",
+        "objeto": "Mantenimiento de parques",
+        "monto": 850000,
+        "fecha_inicio": "2023-01-15",
+        "fecha_fin": "2024-01-15",
+        "tipo": "SERVICIO",
+        "archivo": "certificado_miraflores.pdf"
+      }
+    ],
+    "personal_clave": [
+      {
+        "nombre": "Carlos Lopez",
+        "profesion": "Ingeniero Civil",
+        "colegiatura": "CIP 12345",
+        "anios_experiencia": 12,
+        "certificaciones": ["PMP", "ISO 9001 Auditor"],
+        "cv_archivo": "cv_carlos_lopez.pdf"
+      }
+    ],
+    "capacidad_financiera": {
+      "liquidez": 2.1,
+      "endeudamiento": 0.45,
+      "facturacion_anual_promedio": 1800000,
+      "anios_auditados": 3,
+      "lineas_credito": 500000
+    },
+    "certificaciones": ["ISO 9001:2015", "ISO 14001:2015"]
+  }
+}
+\end{lstlisting}
+
+\section{Motores de Matching por Tipo}
+
+\subsection{Experiencia}
+\begin{lstlisting}[style=pseudocode, caption={Lógica de matching de experiencia}]
+FUNCTION match_experiencia(requisito, perfil):
+    // requisito: {cantidad: 2, ventana_anios: 5, tipo: "SERVICIO"}
+    // perfil.experiencia: [{objeto, monto, fecha_fin, tipo}]
+    
+    fecha_limite = HOY - requisito.ventana_anios
+    
+    experiencias_filtradas = FILTER perfil.experiencia BY:
+        fecha_fin >= fecha_limite
+        AND tipo_coincide(objeto, requisito.tipo)
+    
+    cumple = experiencias_filtradas.length >= requisito.cantidad
+    
+    RETURN {
+        cumple: cumple,
+        cantidad_encontrada: experiencias_filtradas.length,
+        cantidad_requerida: requisito.cantidad,
+        evidencias: experiencias_filtradas.map(exp => exp.archivo),
+        estado: cumple ? "CUMPLE" : "NO_CUMPLE"
+    }
+END FUNCTION
+
+FUNCTION tipo_coincide(objeto_str, tipo_requisito):
+    // Heuristico: coincidencia por palabras clave
+    SERVICIO_KEYWORDS = ["servicio", "mantenimiento", "consultoria", "soporte"]
+    BIEN_KEYWORDS = ["bien", "equipo", "material", "suministro"]
+    OBRA_KEYWORDS = ["obra", "construccion", "infraestructura"]
+    
+    palabras = objeto_str.lower().split()
+    
+    RETURN CASE tipo_requisito:
+        "SERVICIO": any(k in palabras for k in SERVICIO_KEYWORDS)
+        "BIEN": any(k in palabras for k in BIEN_KEYWORDS)
+        "OBRA": any(k in palabras for k in OBRA_KEYWORDS)
+        default: true // si no podemos determinar, asumimos que si
+    END CASE
+END FUNCTION
+\end{lstlisting}
+
+\subsection{Personal Clave}
+\begin{lstlisting}[style=pseudocode, caption={Lógica de matching de personal}]
+FUNCTION match_personal(requisito, perfil):
+    // requisito: {cargo: "Jefe de Proyecto", anios_min: 5, certificaciones: ["PMP"]}
+    // Buscar en perfil.personal_clave el profesional que mejor calza
+    
+    mejor_match = null
+    mejor_puntaje = 0
+    
+    FOR each profesional in perfil.personal_clave:
+        puntaje = 0
+        
+        // Coincidencia de profesion/cargo
+        IF similar_text(profesional.profesion, requisito.cargo) > 0.7:
+            puntaje += 40
+        
+        // Experiencia suficiente
+        IF profesional.anios_experiencia >= requisito.anios_min:
+            puntaje += 30
+        ELSE:
+            puntaje += 10 * (profesional.anios_experiencia / requisito.anios_min)
+        
+        // Certificaciones requeridas
+        FOR each cert_req in requisito.certificaciones:
+            IF cert_req in profesional.certificaciones:
+                puntaje += 15
+        
+        IF puntaje > mejor_puntaje:
+            mejor_puntaje = puntaje
+            mejor_match = profesional
+    
+    cumple = mejor_puntaje >= 70 // Umbral de 70%
+    
+    RETURN {
+        cumple: cumple,
+        profesional_asignado: mejor_match,
+        puntaje_match: mejor_puntaje,
+        estado: cumple ? "CUMPLE" : cumple_parcial ? "PARCIAL" : "NO_CUMPLE"
+    }
+END FUNCTION
+\end{lstlisting}
+
+\subsection{Capacidad Financiera}
+\begin{lstlisting}[style=pseudocode, caption={Lógica de matching financiero}]
+FUNCTION match_financiero(requisitos, perfil_financiero):
+    resultados = []
+    
+    FOR each req in requisitos:
+        resultado = CASE req.metrica:
+            "LIQUIDEZ": {
+                valor: perfil_financiero.liquidez,
+                requiere: req.valor_minimo,
+                cumple: perfil_financiero.liquidez >= req.valor_minimo
+            }
+            "ENDEUDAMIENTO": {
+                valor: perfil_financiero.endeudamiento,
+                requiere: req.valor_maximo,
+                cumple: perfil_financiero.endeudamiento <= req.valor_maximo
+            }
+            "FACTURACION": {
+                valor: perfil_financiero.facturacion_anual_promedio,
+                requiere: req.valor_minimo,
+                cumple: perfil_financiero.facturacion_anual_promedio >= req.valor_minimo
+            }
+        END CASE
+        resultados.append(resultado)
+    
+    todas_cumplen = ALL(r.cumple for r in resultados)
+    
+    RETURN {
+        cumple: todas_cumplen,
+        detalle: resultados
+    }
+END FUNCTION
+\end{lstlisting}
+
+\section{Generación del Gap Analysis}
+
+\begin{lstlisting}[style=pseudocode, caption={Generación del reporte de gaps}]
+FUNCTION generar_gap_analysis(requisitos, perfil):
+    gaps = []
+    
+    FOR each requisito in requisitos:
+        resultado = match_requisito(requisito, perfil)
+        
+        gap = {
+            requisito_id: requisito.id,
+            descripcion: requisito.descripcion,
+            estado: resultado.estado,
+            // "CUMPLE" | "PARCIAL" | "NO_CUMPLE"
+            severidad: resultado.estado == "NO_CUMPLE" ?
+                       (requisito.obligatorio ? "ALTA" : "MEDIA") : "BAJA",
+            // Para NO_CUMPLE: sugerir accion
+            accion_recomendada: CASE resultado.estado:
+                "NO_CUMPLE": generar_accion(requisito),
+                "PARCIAL": generar_accion_mejora(requisito, resultado),
+                default: null
+            END CASE
+        }
+        gaps.append(gap)
+    
+    // Calcular metricas
+    total = gaps.length
+    cumplen = COUNT(gaps WHERE estado == "CUMPLE")
+    parciales = COUNT(gaps WHERE estado == "PARCIAL")
+    no_cumplen = COUNT(gaps WHERE estado == "NO_CUMPLE")
+    
+    RETURN {
+        gaps: gaps,
+        resumen: {
+            total: total,
+            cumplen: cumplen,
+            parciales: parciales,
+            no_cumplen: no_cumplen,
+            porcentaje_cobertura: (cumplen / total) * 100,
+            bloqueante: ANY(gaps WHERE severidad == "ALTA" AND estado == "NO_CUMPLE")
+        }
+    }
+END FUNCTION
+\end{lstlisting}
+
+% ===========================================================%
+% CAP 4: ARMADO DE PROPUESTA TÉCNICA
+% ===========================================================%
+\chapter{Armado de la Propuesta Técnica}
+
+\section{Template Engine de Propuestas}
+
+El sistema utiliza un motor de plantillas que genera la propuesta técnica según el formato específico de cada procedimiento.
+
+\begin{lstlisting}[style=pseudocode, caption={Generación de la propuesta técnica}]
+FUNCTION generar_propuesta_tecnica(procedimiento, perfil):
+    // 1. Determinar el template segun tipo de procedimiento
+    template = seleccionar_template(procedimiento.tipo)
+    
+    // 2. Cargar las secciones desde el template
+    secciones = template.cargar_secciones()
+    
+    // 3. Poblar cada seccion con datos del perfil
+    FOR each seccion in secciones:
+        contenido_seccion = CASE seccion.tipo:
+            "PORTADA": generar_portada(procedimiento, perfil)
+            "CARTA_PRESENTACION": generar_carta_presentacion(perfil)
+            "DECLARACION_JURADA": generar_declaracion_jurada(perfil)
+            "EXPERIENCIA": listar_experiencia_relevante(perfil, procedimiento)
+            "PERSONAL_CLAVE": listar_personal(perfil)
+            "METODOLOGIA": template.metodologia // Plantilla editable
+            "CRONOGRAMA": template.cronograma_plantilla
+            "EQUIPAMIENTO": listar_equipamiento(perfil)
+            "ANEXOS": listar_anexos(procedimiento.anexos)
+        END CASE
+        seccion.contenido = contenido_seccion
+    
+    // 4. Generar el documento final
+    documento = ensamblar_documento(template, secciones)
+    
+    // 5. Exportar a PDF
+    pdf = exportar_pdf(documento, formato=procedimiento.tipo)
+    
+    RETURN {
+        documento: pdf,
+        secciones: secciones.length,
+        paginas_estimadas: pdf.paginas
+    }
+END FUNCTION
+\end{lstlisting}
+
+\section{Estructura de la Propuesta Técnica}
+
+\begin{longtable}{C{2.5cm}C{2cm}R{6cm}C{1.5cm}}
+\toprule
+\textbf{Sección} & \textbf{Tipo} & \textbf{Contenido} & \textbf{Generado} \\
+\midrule
+\endhead
+1. Portada & Metadata & Nombre del postulante, procedimiento, entidad, fecha & 100\% automático \\
+\midrule
+2. Carta de Presentación & Documento & Identificación, declaración de participación, datos de contacto & 100\% automático \\
+\midrule
+3. Declaración Jurada & Documento & Cumplimiento de requisitos, veracidad de información, no estar inhabilitado & 100\% automático \\
+\midrule
+4. Experiencia del Postulante & Tabla & Listado de contratos similares con montos, fechas, entidades & 100\% desde perfil \\
+\midrule
+5. Personal Clave & Fichas & CV, certificaciones, experiencia de cada profesional & 100\% desde perfil \\
+\midrule
+6. Metodología Propuesta & Texto libre & Enfoque técnico, plan de trabajo, recursos & Plantilla editable \\
+\midrule
+7. Cronograma & Tabla/Diagrama & Hitos, actividades, plazos & Plantilla editable \\
+\midrule
+8. Equipamiento e Infraestructura & Lista & Equipos, software, instalaciones disponibles & 100\% desde perfil \\
+\midrule
+9. Anexos & Documentos & Formatos oficiales firmados, certificados, garantías & Checklist + carga \\
+\bottomrule
+\end{longtable}
+\captionof{table}{Estructura completa de la propuesta técnica}
+
+\section{Generación de la Propuesta Económica}
+
+\begin{lstlisting}[style=pseudocode, caption={Generación de la propuesta económica}]
+FUNCTION generar_propuesta_economica(procedimiento, inputs_usuario):
+    // inputs_usuario: {precios_unitarios: [], gastos_generales: %, utilidad: %}
+    
+    rubros = []
+    
+    // 1. Extraer rubros de las bases (parseados)
+    rubros_base = procedimiento.rubros_identificados
+    // Si no se identificaron, usar plantilla generica
+    
+    FOR each rubro in rubros_base:
+        precio_unitario = inputs_usuario.precios_unitarios[rubro.id]
+        cantidad = rubro.cantidad
+        total_rubro = precio_unitario * cantidad
+        
+        rubros.append({
+            descripcion: rubro.descripcion,
+            unidad: rubro.unidad,
+            cantidad: cantidad,
+            precio_unitario: precio_unitario,
+            total: total_rubro
+        })
+    
+    // 2. Calcular subtotales
+    costo_directo = SUM(rubros.total)
+    gastos_generales = costo_directo * (inputs_usuario.gastos_generales / 100)
+    utilidad = costo_directo * (inputs_usuario.utilidad / 100)
+    subtotal = costo_directo + gastos_generales + utilidad
+    
+    // 3. IGV
+    igv = subtotal * 0.18
+    total_con_igv = subtotal + igv
+    
+    // 4. Validar contra monto referencial
+    monto_ref = procedimiento.monto_referencial
+    IF total_con_igv > monto_ref * 1.10:
+        generar_alerta("PRECIO_FUERA_RANGO",
+            "El precio ofertado supera el 110% del valor referencial. Será descalificado automáticamente (Art. 133)")
+    
+    IF total_con_igv < monto_ref * 0.95:
+        generar_alerta("PRECIO_FUERA_RANGO",
+            "El precio ofertado es menor al 95% del valor referencial. Será descalificado automáticamente (Art. 133)")
+    
+    // 5. Calcular garantias
+    garantia_fiel_cumplimiento = total_con_igv * 0.10 // 10% tipico
+    garantia_adelanto = inputs_usuario.adelanto_solicitado * 0.10 if adelanto else 0
+    
+    RETURN {
+        rubros: rubros,
+        costo_directo: costo_directo,
+        gastos_generales: gastos_generales,
+        utilidad: utilidad,
+        subtotal: subtotal,
+        igv: igv,
+        total: total_con_igv,
+        garantias: {
+            fiel_cumplimiento: garantia_fiel_cumplimiento,
+            adelanto: garantia_adelanto
+        },
+        alertas: alertas_generadas,
+        documento: exportar_pdf_economico(...)
+    }
+END FUNCTION
+\end{lstlisting}
+
+\section{Checklist de Verificación Pre-Presentación}
+
+\begin{lstlisting}[style=pseudocode, caption={Checklist final de verificación}]
+FUNCTION ejecutar_checklist_pre_presentacion(procedimiento, propuesta):
+    items_checklist = []
+    alertas_bloqueantes = false
+    
+    // 1. Documentacion obligatoria presente
+    FOR each anexo in procedimiento.anexos:
+        if anexo.obligatorio:
+            presente = propuesta.documentos_adjuntos[anexo.numero] != null
+            items_checklist.append({
+                item: "Anexo N°" + anexo.numero + ": " + anexo.nombre,
+                estado: presente ? "OK" : "FALTA",
+                tipo: "OBLIGATORIO"
+            })
+            if !presente:
+                alertas_bloqueantes = true
+    
+    // 2. Requisitos de calificacion cumplidos
+    FOR each gap in propuesta.gap_analysis.gaps:
+        items_checklist.append({
+            item: gap.descripcion,
+            estado: gap.estado == "CUMPLE" ? "OK" : "PENDIENTE",
+            tipo: gap.severidad == "ALTA" ? "OBLIGATORIO" : "RECOMENDADO"
+        })
+        if gap.estado == "NO_CUMPLE" AND gap.severidad == "ALTA":
+            alertas_bloqueantes = true
+    
+    // 3. Propuesta economica generada
+    items_checklist.append({
+        item: "Propuesta Economica generada",
+        estado: propuesta.economica ? "OK" : "FALTA",
+        tipo: "OBLIGATORIO"
+    })
+    if !propuesta.economica:
+        alertas_bloqueantes = true
+    
+    // 4. Firmas
+    items_checklist.append({
+        item: "Documentos con firma digital",
+        estado: propuesta.firmada ? "OK" : "PENDIENTE",
+        tipo: "OBLIGATORIO"
+    })
+    if !propuesta.firmada:
+        alertas_bloqueantes = true
+    
+    // 5. Propuesta dentro del plazo
+    dias_restantes = (procedimiento.cronograma.fecha_presentacion - HOY).days
+    items_checklist.append({
+        item: "Presentacion dentro del plazo",
+        estado: dias_restantes > 0 ? "OK" : "VENCIDO",
+        tipo: "OBLIGATORIO",
+        detalle: dias_restantes > 0
+            ? "Faltan " + dias_restantes + " dias"
+            : "El plazo vencio hace " + ABS(dias_restantes) + " dias"
+    })
+    if dias_restantes <= 0:
+        alertas_bloqueantes = true
+    
+    RETURN {
+        items: items_checklist,
+        total: items_checklist.length,
+        cumplen: COUNT(items WHERE estado == "OK"),
+        no_cumplen: COUNT(items WHERE estado != "OK"),
+        puede_presentar: !alertas_bloqueantes,
+        resumen: (cumplen / total * 100).toFixed(0) + "% completo"
+    }
+END FUNCTION
+\end{lstlisting}
+
+% ===========================================================%
+% PARTE 2: MÓDULO DE REVISIÓN
+% ===========================================================%
+\part{Módulo de Revisión (Entidad/Evaluador)}
+
+% ===========================================================%
+% CAP 5: NORMALIZACIÓN DE PROPUESTAS
+% ===========================================================%
+\chapter{Normalización de Propuestas Recibidas}
+
+\section{Pipeline de Carga}
+
+Cuando el evaluador carga una propuesta recibida (PDF del postulante), el sistema la normaliza:
+
+\begin{lstlisting}[style=pseudocode, caption={Pipeline de normalización de propuesta}]
+FUNCTION normalizar_propuesta(PDF_path, procedimiento):
+    // Paso 1: Extraer texto (igual que parseo de bases)
+    texto = extraer_texto(PDF_path)
+    
+    // Paso 2: Identificar el postulante
+    ruc = extraer_ruc(texto) // Buscar "RUC: XXXXXXXXX"
+    postulante = buscar_proveedor_por_ruc(ruc)
+    
+    // Paso 3: Extraer datos clave de la propuesta
+    datos_extraidos = {
+        monto_total: extraer_monto_total(texto),
+        // Buscar "Total: S/ X,XXX.XX" o "Monto de la propuesta"
+        
+        plazo_ofertado: extraer_plazo(texto),
+        // Buscar "Plazo de ejecucion: XX dias/meses"
+        
+        garantias: extraer_garantias(texto),
+        // Buscar "Garantia de fiel cumplimiento: ..."
+        
+        personal_propuesto: extraer_personal(texto),
+        // Buscar nombres y cargos en seccion de personal
+        
+        experiencia_declarada: extraer_experiencia(texto),
+        // Buscar experiencias listadas
+        
+        documentos_adjuntos: listar_documentos(texto)
+        // Buscar indices de anexos
+    }
+    
+    // Paso 4: Validar integridad
+    secciones_requeridas = procedimiento.secciones_requeridas
+    secciones_encontradas = detectar_secciones(texto, secciones_requeridas)
+    
+    integridad = {
+        total_secciones: secciones_requeridas.length,
+        encontradas: secciones_encontradas.length,
+        faltantes: secciones_requeridas - secciones_encontradas,
+        completa: secciones_encontradas.length == secciones_requeridas.length
+    }
+    
+    RETURN {
+        postulante: postulante,
+        datos: datos_extraidos,
+        integridad: integridad,
+        texto_normalizado: texto,
+        confianza_extraccion: calcular_confianza_promedio(datos_extraidos)
+    }
+END FUNCTION
+\end{lstlisting}
+
+% ===========================================================%
+% CAP 6: MOTOR DE REGLAS — INFERENCE ENGINE
+% ===========================================================%
+\chapter{Motor de Reglas: Inference Engine}
+
+\clearpage
+\section{Arquitectura del Motor}
+
+\vspace*{\fill}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[govscale,
+    layer/.style={
+        rectangle, rounded corners=4pt, minimum width=12cm, minimum height=1cm,
+        align=center, font=\small\bfseries, text=white,
+        drop shadow={shadow xshift=0.8pt, shadow yshift=-0.8pt, opacity=0.35}
+    },
+    exit/.style={
+        rectangle, rounded corners=3pt, fill=gov-danger, text=white,
+        font=\tiny\bfseries, minimum width=2.5cm, minimum height=0.5cm,
+        drop shadow={shadow xshift=0.5pt, shadow yshift=-0.5pt, opacity=0.3}
+    }
+]
+
+\node[layer, fill=gov-primary!90] (input) at (0,5.5) {Capa de Entrada: Propuesta Normalizada + Bases};
+
+\node[layer, fill=gov-primary!60] (admision) at (0,4) {Subetapa 1: Admisión (Docs Mínimos, Art. 71)};
+\node[layer, fill=gov-primary!75] (calif) at (0,2.5) {Subetapa 2: Calificación (Eliminatorias, Art. 72)};
+\node[layer, fill=gov-secondary!85] (evaltec) at (0,1) {Subetapa 3: Evaluación Técnica (Puntaje, Art. 75.1)};
+\node[layer, fill=gov-accent!85] (evalecon) at (0,-0.5) {Subetapa 4: Evaluación Económica (Puntaje + Rango, Art. 74, 75.1, 133)};
+\node[layer, fill=gov-success!85] (output) at (0,-2) {Capa de Salida: Resultado + Matriz Comparativa};
+
+\draw[arrow] (input) -- (admision);
+\draw[arrow-emph] (admision) -- (calif);
+\draw[arrow-emph] (calif) -- (evaltec);
+\draw[arrow-emph] (evaltec) -- (evalecon);
+\draw[arrow-emph] (evalecon) -- (output);
+
+% Puerta NO ADMITIDO
+\node[exit] at (-7.2,4) {NO ADMITIDO};
+\draw[arrow-no] (admision.west) -- (-7.2,4);
+
+% Puerta NO CALIFICA
+\node[exit] at (-7.2,2.5) {NO CALIFICA};
+\draw[arrow-no] (calif.west) -- (-7.2,2.5);
+
+% Puerta DESCALIFICADO
+\node[exit] at (-7.2,-0.5) {DESCALIFICADO};
+\draw[arrow-no] (evalecon.west) -- (-7.2,-0.5);
+
+\end{tikzpicture}
+\caption{Arquitectura en 4 subetapas (Art. 70 Reglamento DS 009-2025-EF)}
+\end{figure}
+\vspace*{\fill}
+
+\section{Estructura de Datos de una Regla}
+
+\begin{lstlisting}[style=pseudocode, caption={Estructura interna de una regla}]
+CLASS Regla:
+    id: string                    // "CAL-LEG-001"
+    tipo: enum                    // ADMISION | CALIFICACION | EVALUACION_TECNICA | EVALUACION_ECONOMICA
+    categoria: enum               // LEGAL | TECNICA | FINANCIERA | FORMAL | ECONOMICA
+    
+    nombre: string                // "Verificar RUC activo y habido"
+    descripcion: string           // "El RUC del postulante debe estar activo..."
+    
+    // Fundamento legal
+    normativa: object {
+        ley: string              // "Ley 32069"
+        articulo: string         // "Art. 72.1"
+        reglamento: string       // "DS 009-2025-EF, Art. 72"
+        directiva: string?       // Opcional
+    }
+    
+    // Logica de evaluacion
+    peso: number                  // 0-100 (para EVALUACION)
+    critico: boolean              // true = eliminatorio
+    umbral_minimo: number?        // para reglas de puntaje minimo
+    
+    // Funcion de evaluacion
+    evaluar: function(propuesta_normalizada, bases) -> ResultadoRegla
+    // Cada regla implementa su propia logica
+END CLASS
+
+CLASS ResultadoRegla:
+    regla_id: string
+    cumple: boolean
+    puntaje: number?              // Solo para reglas de evaluacion (técnica o económica)
+    valor_obtenido: any           // Valor concreto que se evaluo
+    valor_requerido: any          // Valor contra el que se comparo
+    
+    alertas: []Alertum            // Alertas generadas (ej. precio fuera de rango Art. 133)
+    detalle: string               // Explicacion legible
+    fundamento_legal: string      // "Reglamento DS 009-2025-EF, Art. 72"
+END CLASS
+
+CLASS Alertum:
+    codigo: string                // "DES-FOR-001"
+    severidad: enum               // ALTA | MEDIA | BAJA
+    tipo: enum                    // FORMAL | NORMATIVA | TECNICA
+    descripcion: string           // Texto legible de la alerta
+    fundamento: string            // Fundamento legal exacto
+    evidencia: string             // Fragmento de la propuesta que causa la alerta
+    confirmada_por_evaluador: boolean? // null = pendiente, true/false
+END CLASS
+\end{lstlisting}
+
+\section{Ejecución del Inference Engine}
+
+\subsection{Forward Chaining}
+
+El motor usa encadenamiento hacia adelante (\textit{forward chaining}): ejecuta reglas en orden y los resultados de reglas anteriores alimentan a las siguientes.
+
+\begin{lstlisting}[style=pseudocode, caption={Loop principal del inference engine}]
+FUNCTION ejecutar_motor(propuesta, bases):
+    // Inicializar contexto de ejecucion
+    contexto = {
+        propuesta: propuesta,
+        bases: bases,
+        resultados: [],
+        alertas: [],
+        estado: "EN_PROCESO",
+        puntajes_tecnicos: {},
+        puntajes_economicos: {}
+    }
+    
+    // SUBETAPA 1: ADMISION (Art. 71 — verificación documentaria)
+    reglas_admision = cargar_reglas("ADMISION",
+                                     bases.tipo_procedimiento)
+    
+    FOR each regla in reglas_admision:
+        resultado = regla.evaluar(contexto)
+        contexto.resultados.append(resultado)
+        
+        IF !resultado.cumple:
+            contexto.estado = "NO_ADMITIDO"
+            contexto.motivo = resultado.detalle
+            contexto.fundamento = resultado.fundamento_legal
+            BREAK  // Cortocircuito: no seguir evaluando
+    
+    // Si no fue admitido, salir
+    IF contexto.estado != "EN_PROCESO":
+        RETURN generar_reporte(contexto)
+    
+    // SUBETAPA 2: CALIFICACION (Art. 72 — capacidad del postor)
+    reglas_calificacion = cargar_reglas("CALIFICACION",
+                                         bases.tipo_procedimiento)
+    
+    FOR each regla in reglas_calificacion:
+        resultado = regla.evaluar(contexto)
+        contexto.resultados.append(resultado)
+        
+        IF !resultado.cumple:
+            contexto.estado = "NO_CALIFICA"
+            contexto.motivo = resultado.detalle
+            contexto.fundamento = resultado.fundamento_legal
+            BREAK  // Cortocircuito: no seguir evaluando
+    
+    // Si no califica, salir
+    IF contexto.estado != "EN_PROCESO":
+        RETURN generar_reporte(contexto)
+    
+    // SUBETAPA 3: EVALUACION TECNICA (Art. 73, 75.1 — factores de calidad + puntaje)
+    reglas_tecnicas = cargar_reglas("EVALUACION_TECNICA",
+                                     bases.tipo_procedimiento)
+    
+    FOR each regla in reglas_tecnicas:
+        resultado = regla.evaluar(contexto)
+        contexto.resultados.append(resultado)
+        contexto.puntajes_tecnicos[regla.id] = resultado.puntaje
+    
+    // Calcular puntaje técnico total
+    contexto.puntaje_tecnico = SUM(contexto.puntajes_tecnicos.values())
+    // Cada puntaje ya incluye su peso: puntaje_ponderado = puntaje * peso
+    
+    // Verificar puntaje mínimo técnico (DES-TEC-001)
+    IF contexto.puntaje_tecnico < bases.puntaje_tecnico_minimo:
+        contexto.estado = "DESCALIFICADO"
+        contexto.motivo = "Puntaje técnico insuficiente"
+        contexto.fundamento = "Bases del procedimiento"
+        RETURN generar_reporte(contexto)
+    
+    // SUBETAPA 4: EVALUACION ECONOMICA (Art. 74 + Art. 75.1 + Art. 133)
+    reglas_economicas = cargar_reglas("EVALUACION_ECONOMICA",
+                                       bases.tipo_procedimiento)
+    
+    FOR each regla in reglas_economicas:
+        resultado = regla.evaluar(contexto)
+        contexto.resultados.append(resultado)
+        contexto.puntajes_economicos[regla.id] = resultado.puntaje
+        
+        // Acumular alertas
+        IF resultado.alertas.length > 0:
+            contexto.alertas.extend(resultado.alertas)
+        
+        // Descalificación automática si fuera del rango 95%-110% (Art. 133)
+        IF !resultado.cumple AND regla.id == "DES-NOR-002":
+            contexto.estado = "DESCALIFICADO"
+            contexto.motivo = resultado.detalle
+            contexto.fundamento = resultado.fundamento_legal
+    
+    // Si ya descalificado por precio fuera de rango, retornar
+    IF contexto.estado == "DESCALIFICADO":
+        RETURN generar_reporte(contexto)
+    
+    // Calcular puntaje económico total
+    contexto.puntaje_economico = SUM(contexto.puntajes_economicos.values())
+    
+    // Puntaje final: PTP = C1*Pt + C2*Pe (Art. 75.1)
+    contexto.puntaje_final = (
+        bases.coeficiente_tecnico * contexto.puntaje_tecnico +
+        bases.coeficiente_economico * contexto.puntaje_economico
+    )
+    
+    // Clasificar estado final
+    contexto.estado = "ADMITIDO"
+    
+    RETURN generar_reporte(contexto)
+END FUNCTION
+\end{lstlisting}
+
+\section{Implementación de Cada Regla}
+
+\subsection{Reglas de Calificación (Implementación)}
+
+\begin{lstlisting}[style=pseudocode, caption={CAL-LEG-001: Verificar RUC activo}]
+REGLA CAL-LEG-001:
+    tipo: CALIFICACION
+    categoria: LEGAL
+    critico: true
+    
+    FUNCTION evaluar(contexto):
+        ruc = contexto.propuesta.postulante.ruc
+        
+        // Consultar SUNAT en tiempo real
+        datos_sunat = api_sunat.consultar_ruc(ruc)
+        
+        activo = datos_sunat.estado == "ACTIVO"
+        habido = datos_sunat.condicion == "HABIDO"
+        cumple = activo AND habido
+        
+        RETURN ResultadoRegla(
+            regla_id: "CAL-LEG-001",
+            cumple: cumple,
+            valor_obtenido: {estado: datos_sunat.estado, condicion: datos_sunat.condicion},
+            valor_requerido: {estado: "ACTIVO", condicion: "HABIDO"},
+            detalle: IF cumple:
+                        "RUC " + ruc + " se encuentra ACTIVO y HABIDO"
+                    ELSE IF !activo:
+                        "RUC " + ruc + " se encuentra " + datos_sunat.estado
+                    ELSE:
+                        "RUC " + ruc + " se encuentra " + datos_sunat.condicion,
+            fundamento_legal: "Reglamento DS 009-2025-EF, Art. 72.1; RNP Art. 22.2"
+        )
+    END FUNCTION
+END REGLA
+\end{lstlisting}
+
+\begin{lstlisting}[style=pseudocode, caption={CAL-LEG-003: Verificar no inhabilitado}]
+REGLA CAL-LEG-003:
+    tipo: CALIFICACION
+    categoria: LEGAL
+    critico: true
+    
+    FUNCTION evaluar(contexto):
+        ruc = contexto.propuesta.postulante.ruc
+        
+        // Consultar registro de inhabilitados (CONOSCE)
+        inhabilitado = api_conosce.consultar(ruc)
+        
+        cumple = !inhabilitado
+        // Si inhabilitado, verificar motivo y temporalidad
+        
+        RETURN ResultadoRegla(
+            regla_id: "CAL-LEG-003",
+            cumple: cumple,
+            valor_obtenido: inhabilitado,
+            valor_requerido: null,
+            detalle: IF cumple:
+                        "El postulante no registra inhabilitacion vigente"
+                    ELSE:
+                        "El postulante se encuentra inhabilitado: "
+                        + inhabilitado.motivo
+                        + " (Resolucion " + inhabilitado.resolucion + ")",
+            fundamento_legal: "Ley 32069, Art. 30; Reglamento Art. 22.2"
+        )
+    END FUNCTION
+END REGLA
+\end{lstlisting}
+
+\begin{lstlisting}[style=pseudocode, caption={CAL-TEC-001: Verificar experiencia mínima}]
+REGLA CAL-TEC-001:
+    tipo: CALIFICACION
+    categoria: TECNICA
+    critico: true
+    
+    FUNCTION evaluar(contexto):
+        requisito_exp = extraer_requisito_experiencia(contexto.bases)
+        // {cantidad: 2, ventana_anios: 5, monto_minimo: null}
+        
+        experiencia_postulante = contexto.propuesta.postulante.experiencia
+        
+        // Filtrar por ventana de anos
+        fecha_corte = HOY - requisito_exp.ventana_anios
+        experiencias_validas = FILTER experiencia_postulante BY:
+            fecha_fin >= fecha_corte
+        
+        cumple_cantidad = experiencias_validas.length >= requisito_exp.cantidad
+        
+        // Si hay monto minimo, verificar
+        cumple_monto = true
+        IF requisito_exp.monto_minimo:
+            monto_total = SUM(experiencias_validas.monto)
+            cumple_monto = monto_total >= requisito_exp.monto_minimo
+        
+        cumple = cumple_cantidad AND cumple_monto
+        
+        RETURN ResultadoRegla(
+            regla_id: "CAL-TEC-001",
+            cumple: cumple,
+            valor_obtenido: {
+                contratos_presentados: experiencias_validas.length,
+                monto_acumulado: SUM(experiencias_validas.monto)
+            },
+            valor_requerido: {
+                contratos_minimos: requisito_exp.cantidad,
+                monto_minimo: requisito_exp.monto_minimo
+            },
+            detalle: cumple
+                ? "Acredita " + experiencias_validas.length + " contratos "
+                  + "(requerido: " + requisito_exp.cantidad + ")"
+                : "Acredita solo " + experiencias_validas.length + " contratos "
+                  + "(requerido: " + requisito_exp.cantidad + ")",
+            fundamento_legal: "Bases del procedimiento, Seccion de Requisitos"
+        )
+    END FUNCTION
+END REGLA
+\end{lstlisting}
+
+\begin{lstlisting}[style=pseudocode, caption={CAL-FIN-001: Verificar capacidad financiera}]
+REGLA CAL-FIN-001:
+    tipo: CALIFICACION
+    categoria: FINANCIERA
+    critico: true
+    
+    FUNCTION evaluar(contexto):
+        finanzas = contexto.propuesta.postulante.capacidad_financiera
+        
+        // Valores tipicos de las bases
+        liquidez_min = 1.5
+        endeudamiento_max = 0.6
+        
+        cumple_liquidez = finanzas.liquidez >= liquidez_min
+        cumple_endeudamiento = finanzas.endeudamiento <= endeudamiento_max
+        
+        // Verificar facturacion minima (50% del monto de convocatoria)
+        monto_ref = contexto.bases.monto_referencial
+        facturacion_min = monto_ref * 0.50
+        cumple_facturacion = finanzas.facturacion_anual_promedio >= facturacion_min
+        
+        detalles = []
+        IF !cumple_liquidez:
+            detalles.append("Liquidez: " + finanzas.liquidez + " (min: " + liquidez_min + ")")
+        IF !cumple_endeudamiento:
+            detalles.append("Endeudamiento: " + finanzas.endeudamiento 
+                          + " (max: " + endeudamiento_max + ")")
+        IF !cumple_facturacion:
+            detalles.append("Facturacion: S/ " + finanzas.facturacion_anual_promedio
+                          + " (min: S/ " + facturacion_min + ")")
+        
+        cumple = cumple_liquidez AND cumple_endeudamiento AND cumple_facturacion
+        
+        RETURN ResultadoRegla(
+            regla_id: "CAL-FIN-001",
+            cumple: cumple,
+            valor_obtenido: {
+                liquidez: finanzas.liquidez,
+                endeudamiento: finanzas.endeudamiento,
+                facturacion: finanzas.facturacion_anual_promedio
+            },
+            valor_requerido: {
+                liquidez_min: liquidez_min,
+                endeudamiento_max: endeudamiento_max,
+                facturacion_min: facturacion_min
+            },
+            detalle: cumple
+                ? "Capacidad financiera suficiente"
+                : "Capacidad financiera insuficiente: " + detalles.join("; "),
+            fundamento_legal: "Bases del procedimiento"
+        )
+    END FUNCTION
+END REGLA
+\end{lstlisting}
+
+\subsection{Reglas de Evaluación Técnica (Implementación)}
+
+\begin{lstlisting}[style=pseudocode, caption={EVAL-EXP-001: Puntaje por experiencia}]
+REGLA EVAL-EXP-001:
+    tipo: EVALUACION_TECNICA
+    categoria: EXPERIENCIA
+    peso: 20  // 20%
+
+    FUNCTION evaluar(contexto):
+        exp = contexto.propuesta.postulante.experiencia
+        
+        // Calcular monto acumulado en contratos similares
+        monto_acumulado = SUM(exp.monto)
+        
+        // Escala lineal: 1 punto por cada S/ 100,000 (max 100 puntos)
+        puntaje_bruto = MIN(monto_acumulado / 100000, 100)
+        puntaje_ponderado = puntaje_bruto * (this.peso / 100)
+        
+        RETURN ResultadoRegla(
+            regla_id: "EVAL-EXP-001",
+            cumple: true,
+            puntaje: puntaje_ponderado,
+            detalle: "Monto acumulado: S/ " + monto_acumulado
+                   + " | Puntaje: " + puntaje_bruto.toFixed(2)
+                   + "/100 (ponderado: " + puntaje_ponderado.toFixed(2) + ")",
+            valor_obtenido: monto_acumulado,
+            valor_requerido: {max_puntaje: 100, factor: 100000}
+        )
+    END FUNCTION
+END REGLA
+\end{lstlisting}
+
+\begin{lstlisting}[style=pseudocode, caption={EVAL-MET-001: Puntaje por metodología}]
+REGLA EVAL-MET-001:
+    tipo: EVALUACION_TECNICA
+    categoria: TECNICA
+    peso: 15  // 15%
+
+    FUNCTION evaluar(contexto):
+        metodologia = contexto.propuesta.secciones.metodologia
+        
+        // Matriz de criterios cualitativos
+        criterios = [
+            {nombre: "Claridad y estructura", peso: 25, puntaje: 0},
+            {nombre: "Coherencia con TDR", peso: 30, puntaje: 0},
+            {nombre: "Factibilidad del cronograma", peso: 20, puntaje: 0},
+            {nombre: "Innovacion / valor agregado", peso: 15, puntaje: 0},
+            {nombre: "Gestion de riesgos", peso: 10, puntaje: 0}
+        ]
+        
+        // Evaluacion cualitativa asistida por NLP
+        FOR each criterio in criterios:
+            sugerencia_puntaje = nlp_evaluar_criterio(
+                metodologia, 
+                criterio.nombre,
+                contexto.bases.tdr
+            )
+            // El evaluador humano CONFIRMA o AJUSTA cada puntaje
+            criterio.puntaje = sugerencia_puntaje
+            criterio.sugerido_por_ia = true
+        
+        puntaje_bruto = SUM(criterio.puntaje * criterio.peso / 100 
+                           for criterio in criterios)
+        puntaje_ponderado = puntaje_bruto * (this.peso / 100)
+        
+        RETURN ResultadoRegla(
+            regla_id: "EVAL-MET-001",
+            cumple: true,
+            puntaje: puntaje_ponderado,
+            detalle: "Evaluacion cualitativa: " + puntaje_bruto.toFixed(2) + "/100",
+            valor_obtenido: puntaje_bruto,
+            valor_requerido: {max: 100, criterios: criterios}
+        )
+    END FUNCTION
+END REGLA
+\end{lstlisting}
+
+\begin{lstlisting}[style=pseudocode, caption={DES-TEC-001: Puntaje mínimo no alcanzado}]
+REGLA DES-TEC-001:
+    tipo: EVALUACION_TECNICA
+    categoria: TECNICA
+    
+    FUNCTION evaluar(contexto):
+        // Esta regla se evalua DESPUES de las reglas de evaluacion tecnica
+        puntaje_tecnico = contexto.puntajes_por_categoria["TECNICA"]
+        
+        puntaje_minimo = contexto.bases.puntaje_tecnico_minimo ?? 80
+        
+        alertas = []
+        if puntaje_tecnico < puntaje_minimo:
+            alertas.append(Alertum(
+                codigo: "DES-TEC-001",
+                severidad: "ALTA",
+                tipo: "TECNICA",
+                descripcion: "Puntaje tecnico (" + puntaje_tecnico + ") menor al minimo "
+                           + "requerido (" + puntaje_minimo + ")",
+                fundamento: "Bases del procedimiento, Factores de Evaluacion",
+                evidencia: "Puntaje obtenido: " + puntaje_tecnico
+                         + " | Minimo requerido: " + puntaje_minimo
+            ))
+        
+        RETURN ResultadoRegla(
+            regla_id: "DES-TEC-001",
+            cumple: alertas.length == 0,
+            alertas: alertas,
+            detalle: alertas.length > 0
+                ? "Puntaje tecnico insuficiente"
+                : "Puntaje tecnico suficiente (" + puntaje_tecnico + "/" + puntaje_minimo + ")"
+        )
+    END FUNCTION
+END REGLA
+\end{lstlisting}
+
+\subsection{Reglas de Evaluación Económica (Implementación)}
+
+\begin{lstlisting}[style=pseudocode, caption={EVAL-PRE-001: Puntaje por precio (Art. 75.1)}]
+REGLA EVAL-PRE-001:
+    tipo: EVALUACION_ECONOMICA
+    categoria: ECONOMICA
+    peso: 40  // Máx 40 pts segun Art. 75.1
+    
+    FUNCTION evaluar(contexto):
+        // Esta regla se evalua GLOBALMENTE (no por propuesta individual)
+        // Necesita todas las propuestas para calcular el puntaje relativo
+        // Por eso el motor la ejecuta despues de tener todas las propuestas
+        
+        todas_las_propuestas = contexto.todas_las_propuestas
+        // Buscar el menor precio ofertado
+        precio_min = MIN(p.monto_total for p in todas_las_propuestas)
+        
+        precio_propuesta = contexto.propuesta.monto_total
+        
+        // Formula: P_i = (P_min / P_i) * 100 * peso
+        puntaje_bruto = (precio_min / precio_propuesta) * 100
+        puntaje_ponderado = puntaje_bruto * (this.peso / 100)
+        
+        RETURN ResultadoRegla(
+            regla_id: "EVAL-PRE-001",
+            cumple: true, // No es eliminatoria
+            puntaje: puntaje_ponderado,
+            detalle: "Precio ofertado: S/ " + precio_propuesta
+                   + " | Menor precio: S/ " + precio_min
+                   + " | Puntaje: " + puntaje_bruto.toFixed(2)
+                   + " (ponderado: " + puntaje_ponderado.toFixed(2) + ")",
+            valor_obtenido: precio_propuesta,
+            valor_requerido: precio_min
+        )
+    END FUNCTION
+END REGLA
+\end{lstlisting}
+
+\begin{lstlisting}[style=pseudocode, caption={DES-NOR-002: Rango de precio (Art. 133)}]
+REGLA DES-NOR-002:
+    tipo: EVALUACION_ECONOMICA
+    categoria: ECONOMICA
+    
+    FUNCTION evaluar(contexto):
+        alertas = []
+        
+        monto_referencial = contexto.bases.monto_referencial
+        precio_ofertado = contexto.propuesta.monto_total
+        
+        // Rango legal: 95% - 110% de la cuantia (Art. 133)
+        umbral_inferior = monto_referencial * 0.95
+        umbral_superior = monto_referencial * 1.10
+        
+        if precio_ofertado < umbral_inferior:
+            alertas.append(Alertum(
+                codigo: "DES-NOR-002",
+                severidad: "ALTA",
+                tipo: "NORMATIVA",
+                descripcion: "Oferta fuera de rango: S/ " 
+                           + precio_ofertado + " es menor al 95% del valor referencial "
+                           + "(S/ " + umbral_inferior + ")",
+                fundamento: "DS 009-2025-EF, Art. 133 (rango 95%--110%)",
+                evidencia: "Precio ofertado: S/ " + precio_ofertado 
+                         + " | 95% VR: S/ " + umbral_inferior
+            ))
+        
+        if precio_ofertado > umbral_superior:
+            alertas.append(Alertum(
+                codigo: "DES-NOR-002",
+                severidad: "ALTA",
+                tipo: "NORMATIVA",
+                descripcion: "Oferta fuera de rango: S/ "
+                           + precio_ofertado + " supera el 110% del valor referencial "
+                           + "(S/ " + umbral_superior + ")",
+                fundamento: "DS 009-2025-EF, Art. 133 (rango 95%--110%)",
+                evidencia: "..."
+            ))
+        
+        RETURN ResultadoRegla(
+            regla_id: "DES-NOR-002",
+            cumple: alertas.length == 0,
+            alertas: alertas,
+            detalle: alertas.length > 0
+                ? "Oferta fuera del rango legal 95%-110%"
+                : "Precio dentro del rango legal (95%-110%)"
+        )
+    END FUNCTION
+END REGLA
+\end{lstlisting}
+
+\subsection{Reglas de Admisión (Implementación)}
+
+\begin{lstlisting}[style=pseudocode, caption={DES-FOR-001: Documentación incompleta (Art. 71)}]
+REGLA DES-FOR-001:
+    tipo: ADMISION
+    categoria: FORMAL
+    
+    FUNCTION evaluar(contexto):
+        alertas = []
+        
+        anexos_requeridos = contexto.bases.anexos
+        anexos_presentados = contexto.propuesta.documentos_adjuntos
+        
+        FOR each anexo in anexos_requeridos:
+            if anexo.obligatorio:
+                presente = anexo.numero in anexos_presentados
+                if !presente:
+                    alertas.append(Alertum(
+                        codigo: "DES-FOR-001",
+                        severidad: "ALTA",
+                        tipo: "FORMAL",
+                        descripcion: "Falta Anexo N°" + anexo.numero 
+                                   + ": " + anexo.nombre,
+                        fundamento: "Bases del procedimiento, Seccion de Anexos",
+                        evidencia: "Anexo no encontrado en la documentacion presentada"
+                    ))
+        
+        RETURN ResultadoRegla(
+            regla_id: "DES-FOR-001",
+            cumple: alertas.length == 0,
+            alertas: alertas,
+            detalle: alertas.length > 0
+                ? "Faltan " + alertas.length + " anexos obligatorios"
+                : "Todos los anexos obligatorios estan presentes"
+        )
+    END FUNCTION
+END REGLA
+\end{lstlisting}
+
+% ===========================================================%
+% CAP 7: MATRIZ COMPARATIVA
+% ===========================================================%
+\chapter{Generación de la Matriz Comparativa}
+
+\begin{lstlisting}[style=pseudocode, caption={Algoritmo de matriz comparativa}]
+FUNCTION generar_matriz_comparativa(resultados_por_postulante, bases):
+    // resultados_por_postulante: {ruc: {puntajes, alertas, estado}}
+    
+    // 1. Extraer factores de evaluacion de las bases
+    factores = bases.factores_evaluacion
+    
+    // 2. Construir encabezados
+    encabezados = ["Postulante", "RUC"]
+    FOR each factor in factores:
+        encabezados.append(factor.nombre + " (" + factor.peso + "%)")
+    encabezados.append("Puntaje Total")
+    encabezados.append("Precio Ofertado")
+    encabezados.append("Estado")
+    encabezados.append("Alertas")
+    
+    // 3. Construir filas
+    filas = []
+    FOR each (ruc, resultado) in resultados_por_postulante:
+        fila = [
+            resultado.postulante.razon_social,
+            ruc
+        ]
+        FOR each factor in factores:
+            puntaje_factor = encontrar_puntaje_por_factor(
+                resultado.puntajes, factor.nombre
+            )
+            fila.append(puntaje_factor ?? "-")
+        
+        fila.append(resultado.puntaje_total ?? "DESCALIFICADO")
+        fila.append("S/ " + resultado.propuesta.monto_total)
+        fila.append(resultado.estado) // ADMITIDO, OBSERVADO, DESCALIFICADO
+        
+        // Listar alertas de severidad ALTA
+        alertas_criticas = FILTER resultado.alertas BY severidad == "ALTA"
+        fila.append(alertas_criticas.length > 0
+            ? alertas_criticas.map(a => a.descripcion).join("; ")
+            : "Sin alertas criticas")
+        
+        filas.append(fila)
+    
+    // 4. Ordenar por puntaje total descendente
+    filas = SORT filas BY puntaje_total DESC
+    
+    // 5. Determinar ganador
+    ganador = null
+    FOR each fila in filas:
+        IF fila.estado == "ADMITIDO":
+            ganador = fila
+            BREAK
+    
+    RETURN {
+        encabezados: encabezados,
+        filas: filas,
+        ganador: ganador,
+        total_postulantes: filas.length,
+        admitidos: COUNT(filas WHERE estado == "ADMITIDO"),
+        descalificados: COUNT(filas WHERE estado == "DESCALIFICADO"),
+        observados: COUNT(filas WHERE estado == "OBSERVADO")
+    }
+END FUNCTION
+\end{lstlisting}
+
+\clearpage
+\section{Ejemplo de Matriz Generada}
+
+\vspace*{\fill}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[govscale]
+\node[font=\footnotesize, align=left] {
+\begin{tabular}{lp{2.5cm}rrrrr}
+\toprule
+\textbf{Postulante} & \textbf{Criterio} & \textbf{Precio (40\%)} & \textbf{Experiencia (20\%)} & \textbf{Metodología (15\%)} & \textbf{...} & \textbf{Total} \\
+\midrule
+\textbf{Cons. Perú SAC} & 40.00 & 18.50 & 13.20 & ... & \textbf{85.70} \\
+\textbf{Ingenieros EIRL} & 38.20 & 20.00 & 12.00 & ... & \textbf{82.20} \\
+\textbf{Corp. Andina} & 36.50 & 15.00 & 10.50 & ... & \textbf{74.00} \\
+\textbf{Tecnología SA} & \color{gov-danger}{Descalificado} & -- & -- & ... & -- \\
+\bottomrule
+\end{tabular}
+};
+\end{tikzpicture}
+\caption{Ejemplo de matriz comparativa generada por el sistema}
+\end{figure}
+
+% ===========================================================%
+% PARTE 3: REGLAS DE NEGOCIO TRANSVERSALES
+% ===========================================================%
+\part{Reglas de Negocio Transversales}
+
+% ===========================================================%
+% CAP 8: REGLAS DE NEGOCIO POR TIPO
+% ===========================================================%
+\chapter{Reglas por Tipo de Procedimiento}
+
+\section{Matriz de Aplicabilidad}
+
+Diferentes tipos de procedimiento activan diferentes conjuntos de reglas:
+
+\begin{longtable}{R{3.5cm}C{1.5cm}C{1.5cm}C{2cm}C{1.5cm}C{1.5cm}}
+\toprule
+\textbf{Regla} & \textbf{LP Bienes} & \textbf{LP Obras} & \textbf{CP Servicios} & \textbf{SIE} & \textbf{CD} \\
+\midrule
+\endhead
+CAL-LEG-001 (RUC Activo) & Sí & Sí & Sí & Sí & Sí \\
+CAL-LEG-002 (Rep. Legal) & Sí & Sí & Sí & Sí & Sí \\
+CAL-LEG-003 (No Inhabilitado) & Sí & Sí & Sí & Sí & Sí \\
+CAL-TEC-001 (Experiencia) & Sí & Sí & Sí & Sí & Sí \\
+CAL-TEC-002 (Personal Clave) & No & Sí & Sí & No & No \\
+CAL-FIN-001 (Cap. Financiera) & Sí & Sí & Sí & No & No \\
+CAL-FIN-002 (Facturación) & Sí & Sí & Sí & No & No \\
+\midrule
+EVAL-PRE-001 (Precio) & Sí & Sí & Sí & Sí & No \\
+EVAL-EXP-001 (Exp. Postulante) & Sí & Sí & Sí & No & No \\
+EVAL-EXP-002 (Exp. Personal) & Sí & Sí & Sí & No & No \\
+EVAL-MET-001 (Metodología) & Sí & Sí & Sí & No & No \\
+\midrule
+DES-FOR-001 (Docs. Incompleta) & Sí & Sí & Sí & Sí & Sí \\
+DES-NOR-002 (Oferta Temeraria) & Sí & Sí & Sí & Sí & No \\
+DES-TEC-001 (Puntaje Mínimo) & Sí & Sí & Sí & No & No \\
+\bottomrule
+\end{longtable}
+\captionof{table}{Aplicabilidad de reglas por tipo de procedimiento}
+
+\section{Reglas Especiales por Contexto}
+
+\begin{itemize}
+    \item \textbf{Subasta Inversa Electrónica:} Solo aplican reglas de calificación y precio. No hay evaluación técnica. El ganador es el menor precio.
+    \item \textbf{Comparación de Precios:} Similar a SIE. Requisitos mínimos + menor precio.
+    \item \textbf{Contratación Directa:} No hay competencia. Solo se verifica que el proveedor cumpla los requisitos y que la causal de contratación directa esté debidamente sustentada.
+    \item \textbf{Concurso Público para Servicios de Consultoría:} Mayor énfasis en personal clave (peso típico 30-40\%). Se evalúa la metodología y el equipo más que el precio.
+    \item \textbf{Licitación Pública de Obras:} Se añaden reglas específicas de calificación de obras (capacidad de construcción, maquinaria, registro de obras ejecutadas).
+\end{itemize}
+
+% ===========================================================%
+% CAP 9: MANEJO DE EDGE CASES
+% ===========================================================%
+\chapter{Manejo de Edge Cases y Excepciones}
+
+\section{Casos Especiales Identificados}
+
+\begin{longtable}{C{3cm}R{4cm}R{7cm}}
+\toprule
+\textbf{Caso} & \textbf{Problema} & \textbf{Resolución en el sistema} \\
+\midrule
+\endhead
+Bases en imagen escaneada & OCR no logra extraer texto & Activar carga asistida. El usuario completa campos manualmente con ayuda de la interfaz. \\
+\midrule
+Factores de evaluación no estándar & El sistema no identifica los factores & Modo ``experto'': el usuario define los factores manualmente y el sistema los usa para el motor de reglas. \\
+\midrule
+Consorcios & Múltiples RUC, experiencia combinada & Modelar consorcio como entidad con múltiples proveedores. Sumar experiencia y capacidad financiera de todos los miembros. \\
+\midrule
+Propuesta en PDF no estructurado & El normalizador no logra extraer datos & Evaluador puede ingresar valores manualmente o usar plantilla de captura. \\
+\midrule
+Regla no aplicable & La regla no corresponde al tipo de procedimiento & El motor de reglas consulta la matriz de aplicabilidad antes de ejecutar. \\
+\midrule
+Cambio normativo durante el proceso & Ley cambia entre convocatoria y evaluación & Las reglas se asocian a la versión de la normativa vigente al momento de la convocatoria. \\
+\midrule
+Postulante único & No hay competencia, el precio puede ser alto & El sistema igual ejecuta todas las reglas. Alerta: ``Procedimiento con postulante único, verificar que el precio sea razonable'' \\
+\midrule
+Empate en puntaje & Dos postulantes con el mismo puntaje total & Desempate por: (1) mayor puntaje técnico, (2) menor precio, (3) sorteo (según bases). \\
+\bottomrule
+\end{longtable}
+\captionof{table}{Edge cases identificados y su resolución en la lógica de negocio}
+
+\section{Mecanismo de Desempate}
+
+\begin{lstlisting}[style=pseudocode, caption={Algoritmo de desempate}]
+FUNCTION resolver_empate(postulantes_empatados, bases):
+    // postulantes: [{razon_social, puntaje_total, puntaje_tecnico, precio, ...}]
+    
+    IF postulantes_empatados.length == 1:
+        RETURN postulantes_empatados[0]
+    
+    // Criterio 1: Mayor puntaje tecnico
+    IF bases.criterio_desempate?.primer_criterio == "PUNTAJE_TECNICO":
+        max_tecnico = MAX(p.puntaje_tecnico for p in postulantes_empatados)
+        filtrados = FILTER postulantes_empatados 
+                    BY puntaje_tecnico == max_tecnico
+        IF filtrados.length == 1:
+            RETURN filtrados[0]
+        postulantes_empatados = filtrados
+    
+    // Criterio 2: Menor precio
+    IF bases.criterio_desempate?.segundo_criterio == "MENOR_PRECIO":
+        min_precio = MIN(p.precio for p in postulantes_empatados)
+        filtrados = FILTER postulantes_empatados 
+                    BY precio == min_precio
+        IF filtrados.length == 1:
+            RETURN filtrados[0]
+        postulantes_empatados = filtrados
+    
+    // Criterio 3: Sorteo (ultimo recurso)
+    IF bases.criterio_desempate?.tercer_criterio == "SORTEO":
+        RETURN random_choice(postulantes_empatados)
+    
+    // Si no hay criterios definidos: sorteo
+    RETURN random_choice(postulantes_empatados)
+END FUNCTION
+\end{lstlisting}
+
+\section{Manejo de Consorcios}
+
+\begin{lstlisting}[style=pseudocode, caption={Lógica de evaluación de consorcios}]
+FUNCTION evaluar_consorcio(miembros, requisito):
+    // miembros: [{ruc, experiencia, capacidad_financiera, personal}]
+    
+    SWITCH requisito.tipo:
+        CASE "EXPERIENCIA":
+            // Se SUMA la experiencia de todos los miembros
+            experiencia_total = SUM(miembros.experiencia)
+            RETURN match_experiencia(requisito, experiencia_total)
+        
+        CASE "PERSONAL":
+            // Se puede asignar personal de cualquier miembro
+            todo_personal = FLATTEN(miembros.personal)
+            RETURN match_personal(requisito, todo_personal)
+        
+        CASE "FINANCIERO":
+            // Se SUMA la capacidad financiera de todos los miembros
+            capacidad_total = {
+                liquidez: SUM(miembros.liquidez) / miembros.length, // promedio
+                endeudamiento: SUM(miembros.endeudamiento) / miembros.length,
+                facturacion: SUM(miembros.facturacion)
+            }
+            RETURN match_financiero(requisito, capacidad_total)
+    END SWITCH
+END FUNCTION
+\end{lstlisting}
+
+% ===========================================================%
+% CAP 10: TRAZABILIDAD Y AUDITORÍA
+% ===========================================================%
+\chapter{Trazabilidad y Auditoría}
+
+\section{Registro de Evaluación}
+
+Cada evaluación queda registrada con trazabilidad completa:
+
+\begin{lstlisting}[style=pseudocode, caption={Estructura del registro de auditoría}]
+{
+  "evaluacion_id": "EVAL-2026-00123",
+  "procedimiento_id": "LP-2026-00123",
+  "postulante_ruc": "20123456789",
+  "fecha_evaluacion": "2026-06-15T10:30:00Z",
+  "evaluador_id": "user_comite_01",
+  "version_motor_reglas": "2.4.1",
+  "resultado_final": {
+    "estado": "ADMITIDO", // ADMITIDO | OBSERVADO | DESCALIFICADO
+    "puntaje_total": 85.7,
+    "detalle": "Postulante califica. Puntaje suficiente. Sin alertas criticas."
+  },
+  "ejecucion_reglas": [
+    {
+      "regla_id": "CAL-LEG-001",
+      "timestamp": "2026-06-15T10:30:01Z",
+      "duracion_ms": 450,
+      "resultado": { "cumple": true, ... }
+    },
+    {
+      "regla_id": "EVAL-PRE-001",
+      "timestamp": "2026-06-15T10:30:05Z",
+      "duracion_ms": 120,
+      "resultado": { "cumple": true, "puntaje": 40.0, ... }
+    }
+  ],
+  "intervenciones_humanas": [
+    {
+      "regla_id": "EVAL-MET-001",
+      "tipo": "CONFIRMACION_PUNTAJE",
+      "valor_original": 70,
+      "valor_final": 75,
+      "usuario": "user_comite_01",
+      "timestamp": "2026-06-15T11:00:00Z",
+      "comentario": "Se ajusta puntaje de metodologia por coherencia con TDR"
+    }
+  ]
+}
+\end{lstlisting}
+
+\subsection{Principios de Auditoría}
+\begin{enumerate}
+    \item \textbf{Toda decisión es trazable:} Cada alerta, puntaje y estado tiene un ``quién, qué, cuándo, por qué''.
+    \item \textbf{Toda intervención humana queda registrada:} Si un evaluador modifica un puntaje sugerido por la IA, se guarda el valor original, el valor final y el motivo.
+    \item \textbf{Inmutabilidad:} Una vez generado, un registro de evaluación no puede modificarse. Si hay correcciones, se genera una nueva versión.
+    \item \textbf{Sello de tiempo:} Cada regla ejecutada tiene un timestamp con precisión de milisegundos.
+    \item \textbf{Versión del motor:} La versión exacta del motor de reglas se registra en cada evaluación, para saber exactamente qué lógica se aplicó.
+\end{enumerate}
+
+% ===========================================================%
+% APÉNDICE
+% ===========================================================%
+\appendix
+\chapter{Catálogo Completo de Reglas}
+
+\section{Reglas de Calificación (12)}
+
+\begin{longtable}{llll}
+\toprule
+\textbf{ID} & \textbf{Nombre} & \textbf{Categoría} & \textbf{Critico} \\
+\midrule
+\endhead
+CAL-LEG-001 & RUC Activo y Habido & LEGAL & Sí \\
+CAL-LEG-002 & Vigencia de Poderes & LEGAL & Sí \\
+CAL-LEG-003 & No Inhabilitado & LEGAL & Sí \\
+CAL-LEG-004 & Representación Legal & LEGAL & Sí \\
+CAL-LEG-005 & Documentación de Constitución & LEGAL & Sí \\
+CAL-TEC-001 & Experiencia Mínima & TÉCNICA & Sí \\
+CAL-TEC-002 & Personal Clave & TÉCNICA & Sí \\
+CAL-TEC-003 & Equipamiento Mínimo & TÉCNICA & Sí \\
+CAL-TEC-004 & Certificaciones Obligatorias & TÉCNICA & Sí \\
+CAL-FIN-001 & Liquidez y Endeudamiento & FINANCIERA & Sí \\
+CAL-FIN-002 & Facturación Mínima & FINANCIERA & Sí \\
+CAL-FIN-003 & Líneas de Crédito & FINANCIERA & No \\
+\bottomrule
+\end{longtable}
+
+\section{Reglas de Evaluación (7)}
+
+\begin{longtable}{lllc}
+\toprule
+\textbf{ID} & \textbf{Nombre} & \textbf{Peso Típico} & \textbf{Tipo} \\
+\midrule
+\endhead
+EVAL-PRE-001 & Puntaje por Precio & 30-50\% & Fórmula \\
+EVAL-EXP-001 & Experiencia del Postulante & 10-20\% & Escala Lineal \\
+EVAL-EXP-002 & Experiencia del Personal Clave & 10-15\% & Escala Lineal \\
+EVAL-MET-001 & Metodología Propuesta & 10-15\% & Cualitativo \\
+EVAL-EQP-001 & Equipamiento e Infraestructura & 5-10\% & Checklist \\
+EVAL-CAL-001 & Calidad de la Propuesta & 5\% & Cualitativo \\
+EVAL-MEJ-001 & Mejoras y Valor Agregado & 5\% & Bono \\
+\bottomrule
+\end{longtable}
+
+\section{Reglas de Descalificación (9)}
+
+\begin{longtable}{lllc}
+\toprule
+\textbf{ID} & \textbf{Nombre} & \textbf{Severidad} & \textbf{Tipo} \\
+\midrule
+\endhead
+DES-FOR-001 & Documentación Incompleta & ALTA & FORMAL \\
+DES-FOR-002 & Firmas Faltantes & ALTA & FORMAL \\
+DES-FOR-003 & Fuera de Plazo & ALTA & FORMAL \\
+DES-FOR-004 & Foliado Incorrecto & MEDIA & FORMAL \\
+DES-NOR-001 & Incumplimiento de TDR & ALTA & NORMATIVA \\
+DES-NOR-002 & Oferta Potencialmente Temeraria & MEDIA & ECONÓMICA \\
+DES-NOR-003 & Precio Excesivo & BAJA & ECONÓMICA \\
+DES-NOR-004 & Conflicto de Interés & ALTA & NORMATIVA \\
+DES-TEC-001 & Puntaje Mínimo No Alcanzado & ALTA & TÉCNICA \\
+\bottomrule
+\end{longtable}
+
+\chapter{Glosario de Términos}
+
+\begin{longtable}{C{3.5cm}R{10cm}}
+\toprule
+\textbf{Término} & \textbf{Definición} \\
+\midrule
+\endhead
+\textbf{SEACE} & Sistema Electrónico de Contrataciones del Estado. Plataforma oficial donde se publican y gestionan los procedimientos de selección. \\
+\midrule
+\textbf{OECE} & Organismo Especializado para las Contrataciones Públicas Eficientes. Antes OSCE. Ente rector y supervisor. \\
+\midrule
+\textbf{Bases} & Documento normativo del procedimiento que contiene requisitos, factores de evaluación, cronograma y anexos. \\
+\midrule
+\textbf{TDR} & Términos de Referencia. Especificaciones técnicas detalladas del bien, servicio u obra a contratar. \\
+\midrule
+\textbf{Buena Pro} & Acto administrativo mediante el cual se adjudica el contrato al postulante ganador. \\
+\midrule
+\textbf{Propuesta Técnica} & Documento que acredita la capacidad técnica del postulante para ejecutar el objeto contractual. \\
+\midrule
+\textbf{Propuesta Económica} & Documento que detalla el precio ofertado, desagregado por rubros. \\
+\midrule
+\textbf{Consorcio} & Unión temporal de dos o más proveedores que se presentan conjuntamente a un procedimiento. \\
+\midrule
+\textbf{Oferta Temeraria} & Precio anormalmente bajo que podría comprometer la calidad del objeto contractual. \\
+\midrule
+\textbf{Garantía} & Fianza que asegura el cumplimiento del contrato (fiel cumplimiento, adelanto, etc.). \\
+\bottomrule
+\end{longtable}
+
+\end{document}

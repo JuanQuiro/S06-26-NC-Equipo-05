@@ -1,0 +1,572 @@
+% ============================================================
+% DOCUMENTO 1: ARQUITECTURA DE NEGOCIO Y LÓGICA DEL SISTEMA
+% Plataforma de Automatización para Procesos de Selección - GovTech
+% ============================================================
+\documentclass[12pt,a4paper]{article}
+\usepackage{00-estilo-govtech}
+\usepackage{amsmath}
+
+\begin{document}
+
+\makegovcover{Arquitectura de Negocio}{y Lógica del Sistema}{01 -- Arquitectura de Negocio}{1.0}
+
+% ---- Índice ----
+\tableofcontents
+\newpage
+
+% ============================================================
+% SECCIÓN 1: CONTEXTO Y PROBLEMA
+% ============================================================
+\section{Contexto del Problema}
+
+\subsection{El Desafío de las Contrataciones Públicas en el Perú}
+
+Las contrataciones con el Estado peruano representan un mercado de más de \textbf{S/ 60,000 millones anuales}, involucrando a más de \textbf{2,500 entidades públicas} y \textbf{más de 150,000 proveedores registrados}. Sin embargo, el proceso de elaboración y revisión de propuestas técnicas sigue siendo:
+
+\begin{itemize}
+    \item \textbf{Extremadamente manual:} Cada propuesta requiere revisar cientos de páginas de bases, elaborar documentos uno por uno en Word/Excel, y verificar manualmente cada requisito.
+    \item \textbf{Propenso a errores normativos:} El marco legal cambia constantemente. La Ley 32069 (vigente desde abril 2025) derogó la Ley 30225, y su Reglamento (DS 009-2025-EF) ya ha sido modificado en 2026.
+    \item \textbf{Alto riesgo de descalificación:} Se estima que entre el \textbf{30\% y 40\%} de las propuestas presentadas son descalificadas por errores formales o incumplimiento de requisitos, no por falta de capacidad técnica.
+    \item \textbf{Pérdida de tiempo y recursos:} Un equipo de postulación puede invertir de 2 a 4 semanas armando una propuesta compleja, con decenas de anexos y documentación de respaldo.
+\end{itemize}
+
+\subsection{Impacto del Problema}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lp{8cm}}
+\toprule
+\textbf{Dimensión} & \textbf{Impacto} \\
+\midrule
+Económico & Proveedores pierden oportunidades de negocio por descalificaciones evitables. El Estado recibe menos competencia y paga precios más altos. \\
+Temporal & Ciclos de postulación de 3 a 8 semanas desde la convocatoria hasta la adjudicación. \\
+Calidad & Propuestas mal estructuradas que dificultan la evaluación objetiva por parte de los comités. \\
+Transparencia & Procesos manuales aumentan el riesgo de subjetividad en la evaluación. \\
+\bottomrule
+\end{tabular}
+\caption{Impacto del problema en múltiples dimensiones}
+\end{table}
+
+% ============================================================
+% SECCIÓN 2: MARCO LEGAL
+% ============================================================
+\section{Marco Legal Vigente}
+
+\subsection{Ley General de Contrataciones Públicas -- Ley N° 32069}
+
+La \textbf{Ley N° 32069}, publicada el 24 de junio de 2024 y vigente desde el 22 de abril de 2025, constituye el marco normativo actual de las contrataciones públicas en el Perú. Deroga la anterior Ley N° 30225.
+
+\begin{itemize}
+    \item \textbf{Principios rectores:} Eficiencia, transparencia, igualdad de trato, competencia, integridad, valor por dinero, sostenibilidad.
+    \item \textbf{Ámbito de aplicación:} Todas las entidades del Sector Público y las contrataciones que realicen con fondos públicos.
+    \item \textbf{Órgano rector:} Organismo Especializado para las Contrataciones Públicas Eficientes (OECE), antes OSCE.
+\end{itemize}
+
+\subsection{Reglamento de la Ley N° 32069 -- DS N° 009-2025-EF}
+
+Aprobado el 22 de enero de 2025, desarrolla los procedimientos, plazos y requisitos específicos. Modificado recientemente por DS N° 001-2026-EF (enero 2026) con actualizaciones en más de 30 artículos.
+
+\subsection{Tipos de Procedimientos de Selección}
+
+\begin{longtable}{C{4cm}R{4cm}R{6cm}}
+\toprule
+\textbf{Tipo} & \textbf{Objeto} & \textbf{Monto} \\
+\midrule
+\endhead
+Licitación Pública & Bienes y Obras & Bienes: $\geq$ S/ 485,000 \\
+ & & Obras: $\geq$ S/ 5'000,000 \\
+\midrule
+Licitación Pública Abreviada & Bienes y Obras & Bienes: $>$ S/ 44,000 y $<$ S/ 485,000 \\
+ & & Obras: $>$ S/ 44,000 y $<$ S/ 5'000,000 \\
+\midrule
+Concurso Público & Servicios (consultoría en general) & Según Ley de Presupuesto \\
+\midrule
+Subasta Inversa Electrónica & Bienes y servicios estándar & Según catálogo \\
+\midrule
+Comparación de Precios & Bienes/servicios estándar (entrega $\leq$ 5 días) & $>$ S/ 44,000 y $\leq$ S/ 100,000 \\
+\midrule
+Contratación Directa & Casos excepcionales (art. 55) & $>$ S/ 44,000 \\
+\bottomrule
+\end{longtable}
+\captionof{table}{Tipos de procedimientos de selección según Ley 32069 y montos referenciales 2026}
+
+\subsection{Normativa Complementaria Clave}
+
+\begin{itemize}
+    \item \textbf{Ley de Presupuesto del Sector Público:} Define los topes de cada procedimiento anualmente.
+    \item \textbf{Directivas del OECE:} Interpretaciones y procedimientos específicos (ej. Directivas de compras directas, catálogos electrónicos).
+    \item \textbf{Bases Estándar (Resolución Directoral N° 0001-2026-EF/54.01):} Formatos obligatorios para cada tipo de procedimiento.
+    \item \textbf{Decreto Legislativo N° 1715 (feb 2026):} Modifica causales de no procedencia de medidas cautelares en infraestructura hidráulica.
+\end{itemize}
+
+% ============================================================
+% SECCIÓN 3: ACTORES DEL SISTEMA
+% ============================================================
+\clearpage
+\section{Actores del Ecosistema}
+\vspace*{\fill}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=1.55,
+    box/.style={
+        rectangle, rounded corners=4pt, align=center,
+        minimum height=1.1cm, text=gov-text,
+        drop shadow={shadow xshift=0.5pt, shadow yshift=-0.5pt, opacity=0.25}
+    },
+    actor/.style={box, minimum width=4cm,
+                  draw=gov-primary!70, fill=gov-primary!6, font=\small\bfseries},
+    system/.style={box, minimum width=4cm,
+                   draw=gov-secondary!70, fill=gov-secondary!6, font=\small\bfseries},
+    platform/.style={box, minimum width=9cm,
+                     draw=gov-accent!70, fill=gov-accent!6,
+                     font=\small\bfseries, text=gov-primary},
+    arr/.style={->, >=stealth, thick, color=gov-muted!65},
+    arremph/.style={->, >=stealth, thick, color=gov-accent!80},
+    lb/.style={font=\scriptsize, text=gov-muted},
+    la/.style={font=\scriptsize, text=gov-accent!90},
+]
+
+% === FILA 1: Postor y Entidad ===
+\node[actor]  (P) at (-0.5,0)     {Proveedor\\Postulante};
+\node[actor]  (E) at (5,0)        {Entidad\\Contratante};
+
+% === FILA 2: SEACE, Comité, OECE ===
+\node[system] (S) at (-0.5,-3.2)  {SEACE\\Plataforma};
+\node[actor]  (C) at (2.25,-3.2)  {Comité de\\Selección};
+\node[actor]  (O) at (5,-3.2)     {OECE\\Supervisor};
+
+% === FILA 3: Plataforma ===
+\node[platform] (G) at (2.25,-5.8) {Plataforma de Automatización GovTech};
+
+% === RELACIONES HORIZONTALES ===
+\draw[arr] (P.east) -- node[lb, above] {Presenta propuesta} (E.west);
+\draw[arr] (C.west) -- node[lb, above] {Registra en} (S.east);
+\draw[arr] (C.east) -- node[lb, above] {Supervisa} (O.west);
+
+% === RELACIONES VERTICALES ===
+\draw[arr] (E.south) -- node[lb, right, xshift=1mm] {Delega evaluación} (C.north);
+\draw[arr] (S.north) -- node[lb, left, xshift=-1mm]  {Publica convocatoria} (P.south);
+
+% === HACIA LA PLATAFORMA ===
+\draw[arremph] (P.south) -- (G.north -| P.south);
+\draw[arremph] (C.south) -- (G.north -| C.south);
+\draw[arremph] (S.south) -- (G.north -| S.south);
+
+\node[la, right, xshift=2mm] at (-0.5, -1.5) {Automatiza armado};
+\node[la, right, xshift=2mm] at (2.25, -4.5) {Motor de reglas};
+\node[la, left, xshift=-2mm] at (-0.5, -4.5) {Integración};
+
+\end{tikzpicture}
+\caption{Ecosistema de actores en el proceso de contratación pública}
+\end{figure}
+\vspace*{\fill}
+
+\subsection{Descripción de Actores}
+
+\begin{longtable}{C{2.5cm}C{2cm}R{9cm}}
+\toprule
+\textbf{Actor} & \textbf{Rol} & \textbf{Responsabilidades} \\
+\midrule
+\endhead
+\textbf{Proveedor (Postulante)} & Privado & Elaborar y presentar propuesta técnica y económica. Cumplir requisitos de calificación. \\
+\midrule
+\textbf{Entidad Contratante} & Público & Convocar el procedimiento. Designar comité de selección. Suscribir contrato. \\
+\midrule
+\textbf{Comité de Selección} & Público & Conducir el proceso. Absolver consultas. Evaluar propuestas. Otorgar buena pro. \\
+\midrule
+\textbf{OECE} & Regulador & Supervisar procesos. Emitir directivas. Resolver controversias. Sancionar. \\
+\midrule
+\textbf{SEACE} & Plataforma Estatal & Sistema Electrónico de Contrataciones. Publicación oficial de procesos. \\
+\midrule
+\textbf{Plataforma GovTech} & SaaS & Automatizar armado y revisión de propuestas. Motor de reglas normativas. \\
+\bottomrule
+\end{longtable}
+\captionof{table}{Actores y responsabilidades en el ecosistema}
+
+% ============================================================
+% SECCIÓN 4: MÓDULOS DEL SISTEMA
+% ============================================================
+\clearpage
+\section{Arquitectura de Módulos del Sistema}
+
+\subsection{Visión General}
+
+\vspace*{\fill}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[govscale,
+    box/.style={rectangle, rounded corners=3pt, draw=gov-primary!60, minimum width=5.5cm, 
+                minimum height=3.5cm, align=center, text=gov-text, font=\small,
+                drop shadow={shadow xshift=0.5pt, shadow yshift=-0.5pt, opacity=0.3}},
+    title/.style={fill=gov-primary, text=white, rounded corners=3pt, 
+                  minimum width=5cm, align=center, font=\bfseries\small,
+                  inner sep=4pt,
+                  drop shadow={shadow xshift=0.5pt, shadow yshift=-0.5pt, opacity=0.3}},
+    arrow/.style={<->, >=stealth, thick, color=gov-secondary}
+]
+
+% Box shapes (empty — just the background rectangles)
+\node[box, fill=gov-lightbg] (prep) at (0,0) {};
+\node[box, fill=gov-lightbg] (rev) at (8,0) {};
+\node[box, fill=gov-secondary!10, draw=gov-secondary] (core) at (4,-4) {};
+
+% Titles
+\node[title] at (0,1.2) {Módulo de Preparación};
+\node[title] at (8,1.2) {Módulo de Revisión};
+\node[title, fill=gov-secondary] at (4,-2.8) {Núcleo Compartido};
+
+% Content nodes
+\node[align=center, text=gov-text, font=\small] at (0,-0.2) {
+    \textbf{Postulante}\\[0.2cm]
+    \footnotesize
+    $\bullet$ Armado automático de propuestas\\[0.1cm]
+    $\bullet$ Validación de requisitos\\[0.1cm]
+    $\bullet$ Generación de formatos\\[0.1cm]
+    $\bullet$ Checklist de documentación
+};
+
+\node[align=center, text=gov-text, font=\small] at (8,-0.2) {
+    \textbf{Entidad / Evaluador}\\[0.2cm]
+    \footnotesize
+    $\bullet$ Motor de reglas de revisión\\[0.1cm]
+    $\bullet$ Cotejo contra TDR\\[0.1cm]
+    $\bullet$ Alertas de descalificación\\[0.1cm]
+    $\bullet$ Matriz de evaluación automática
+};
+
+\node[align=center, font=\footnotesize, text=gov-text] at (4,-4.4) {
+    $\bullet$ Motor de Reglas Normativas\\[0.1cm]
+    $\bullet$ Repositorio de Documentos\\[0.1cm]
+    $\bullet$ Integración SEACE API\\[0.1cm]
+    $\bullet$ Gestión de Usuarios y Roles
+};
+
+\draw[arrow] (prep) -- (core);
+\draw[arrow] (rev) -- (core);
+\draw[arrow, bend left=30] (prep) to node[above, font=\scriptsize] {Propuesta generada} (rev);
+
+\end{tikzpicture}
+\caption{Arquitectura de módulos del sistema}
+\end{figure}
+\vspace*{\fill}
+
+\subsection{Módulo de Preparación (Postulante)}
+
+\begin{itemize}
+    \item \textbf{Input:} Bases del procedimiento (PDF), TDR, documentación del proveedor.
+    \item \textbf{Proceso:} 
+    \begin{enumerate}
+        \item Parseo inteligente de las bases (PDF a datos estructurados).
+        \item Identificación automática de requisitos de calificación (técnica, legal, financiera).
+        \item Mapeo de la documentación del proveedor contra cada requisito.
+        \item Generación de la propuesta técnica estructurada según formato de bases.
+        \item Generación de la propuesta económica (con fórmulas, precios, garantías).
+        \item Checklist de verificación previa a la presentación.
+    \end{enumerate}
+    \item \textbf{Output:} Propuesta completa en formato compatible con SEACE, con todos los anexos.
+\end{itemize}
+
+\subsection{Módulo de Revisión (Entidad)}
+
+\begin{itemize}
+    \item \textbf{Input:} Propuestas recibidas (PDF de postulantes), Bases del procedimiento, TDR.
+    \item \textbf{Proceso:}
+    \begin{enumerate}
+        \item Carga y normalización de propuestas.
+        \item Motor de reglas compara cada propuesta contra los TDR y bases.
+        \item Identificación automática de cumplimiento/no cumplimiento.
+        \item Generación de alertas de descalificación con fundamento normativo.
+        \item Matriz de evaluación comparativa entre postulantes.
+    \end{enumerate}
+    \item \textbf{Output:} Informe de evaluación, matriz comparativa, alertas por postulante.
+\end{itemize}
+
+\subsection{Núcleo Compartido}
+
+\begin{itemize}
+    \item \textbf{Motor de Reglas Normativas:} Core del sistema. Encapsula la normativa peruana (Ley 32069, Reglamento, Directivas) en reglas evaluables.
+    \item \textbf{Repositorio de Documentos:} Almacenamiento seguro de bases, propuestas, documentos de respaldo, contratos.
+    \item \textbf{Integración SEACE:} API de consulta de procesos, publicación de resultados.
+    \item \textbf{Gestión de Usuarios:} Roles: Postulante, Evaluador, Comité, Administrador, Supervisor.
+\end{itemize}
+
+% ============================================================
+% SECCIÓN 5: MOTOR DE REGLAS
+% ============================================================
+\clearpage
+\section{Motor de Reglas Normativas}
+
+\subsection{Arquitectura del Motor de Reglas}
+
+\vspace*{\fill}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[govscale,
+    layer/.style={rectangle, rounded corners=3pt, minimum width=10cm, minimum height=0.8cm,
+                  align=center, font=\small\bfseries, text=white,
+                  drop shadow={shadow xshift=0.5pt, shadow yshift=-0.5pt, opacity=0.3}},
+    rulebox/.style={rectangle, draw=gov-secondary!60, fill=gov-lightbg, minimum width=4.5cm,
+                    minimum height=0.6cm, align=center, font=\tiny, text=gov-text,
+                    drop shadow={shadow xshift=0.5pt, shadow yshift=-0.5pt, opacity=0.3}}
+]
+
+\node[layer, fill=gov-primary!80] (presentation) at (0,4) {Capa de Presentación -- API REST / Interfaz Web};
+\node[layer, fill=gov-secondary!80] (orchestration) at (0,2.5) {Capa de Orquestación -- Gestión de Procesos};
+\node[layer, fill=gov-primary!80] (engine) at (0,0.5) {Motor de Reglas -- Inference Engine};
+\node[layer, fill=gov-text!80] (data) at (0,-2) {Capa de Datos -- Base de Conocimiento};
+
+% Detalles del motor
+\node[rulebox] at (-2.5,0.5) {Reglas de\\Calificación};
+\node[rulebox] at (0,0.5) {Reglas de\\Evaluación};
+\node[rulebox] at (2.5,0.5) {Reglas de\\Descalificación};
+
+% Flechas
+\draw[->, >=stealth, thick, gov-secondary] (0,3.7) -- (0,3.2);
+\draw[->, >=stealth, thick, gov-secondary] (0,2.2) -- (0,1.2);
+\draw[->, >=stealth, thick, gov-secondary] (0,0) -- (0,-0.8);
+\draw[->, >=stealth, thick, gov-secondary] (0,-1.2) -- (0,-0.2);
+
+\end{tikzpicture}
+\caption{Arquitectura del Motor de Reglas}
+\end{figure}
+\vspace*{\fill}
+
+\subsection{Categorías de Reglas}
+
+\subsubsection{Reglas de Calificación (Elegibilidad)}
+Determinan si el postulante cumple los requisitos mínimos para participar:
+
+\begin{itemize}
+    \item \textbf{Habilitación legal:} RUC activo y habido, poderes vigentes, representación legal.
+    \item \textbf{Habilitación técnica:} Experiencia en el objeto contractual, certificaciones requeridas, personal clave.
+    \item \textbf{Habilitación financiera:} Capacidad financiera (liquidez, endeudamiento), facturación mínima.
+    \item \textbf{No impedimentos:} Verificación contra el Registro de Proveedores Inhabilitados.
+\end{itemize}
+
+\subsubsection{Reglas de Evaluación (Puntaje)}
+Asignan puntajes según factores definidos en las bases:
+
+\begin{longtable}{lC{2cm}p{6cm}}
+\toprule
+\textbf{Factor} & \textbf{Peso Típico} & \textbf{Criterios} \\
+\midrule
+\endhead
+Precio & 40\%--60\% & Menor precio ofertado. Fórmula: $P_i = (P_{min} / P_i) \times 100 \times \text{peso}$ \\
+\midrule
+Experiencia del postulante & 10\%--20\% & Número de contratos similares, montos acumulados. \\
+\midrule
+Experiencia del personal clave & 10\%--15\% & Años de experiencia, proyectos relevantes, certificaciones. \\
+\midrule
+Metodología / Plan de trabajo & 10\%--15\% & Enfoque técnico, cronograma, recursos. \\
+\midrule
+Equipamiento / Infraestructura & 5\%--10\% & Disponibilidad de equipos, software, instalaciones. \\
+\midrule
+Mejoras / Valor agregado & 5\% & Beneficios adicionales no obligatorios. \\
+\bottomrule
+\end{longtable}
+\captionof{table}{Factores típicos de evaluación en procedimientos de selección}
+
+\subsubsection{Reglas de Descalificación (Eliminatorias)}
+Causales automáticas de rechazo:
+
+\begin{itemize}
+    \item \textbf{Formales:} Documentación incompleta, firmas faltantes, foliado incorrecto, plazos vencidos.
+    \item \textbf{Normativas:} Incumplimiento de requisitos mínimos de las bases, oferta por debajo del costo real, conflicto de interés.
+    \item \textbf{Técnicas:} No alcanzar el puntaje técnico mínimo (ej. 80/100), propuesta que no se ajusta a los TDR.
+\end{itemize}
+
+\clearpage
+\subsection{Árbol de Decisión del Motor}
+
+\vspace*{\fill}
+\begin{figure}[H]
+\centering
+\resizebox{0.92\textwidth}{!}{%
+\begin{tikzpicture}[
+    % === Estilos principales ===
+    node-step/.style={rectangle, rounded corners=4pt, draw=gov-primary!70, fill=gov-primary!6,
+                 align=center, font=\scriptsize, minimum width=3.2cm, minimum height=1.6cm,
+                 text=gov-text, inner sep=6pt,
+                 drop shadow={shadow xshift=0.6pt, shadow yshift=-0.6pt, opacity=0.25}},
+    root/.style={node-step, fill=gov-primary!15, draw=gov-primary!80, font=\scriptsize\bfseries,
+                 minimum width=2.8cm, minimum height=1.2cm},
+    reject/.style={rectangle, rounded corners=4pt, draw=gov-danger!70, fill=gov-danger!8,
+                   align=center, font=\scriptsize\bfseries, minimum width=2.8cm, minimum height=1.2cm,
+                   text=gov-danger!80!black, inner sep=6pt,
+                   drop shadow={shadow xshift=0.6pt, shadow yshift=-0.6pt, opacity=0.25}},
+    success/.style={rectangle, rounded corners=4pt, draw=gov-success!80, fill=gov-success!10,
+                    align=center, font=\scriptsize\bfseries, minimum width=2.8cm, minimum height=1.2cm,
+                    text=gov-success!80!black, inner sep=6pt,
+                    drop shadow={shadow xshift=0.6pt, shadow yshift=-0.6pt, opacity=0.25}},
+    arr/.style={->, >=stealth, thick, color=gov-muted!70},
+    arr-ok/.style={->, >=stealth, thick, color=gov-success!70},
+    arr-no/.style={->, >=stealth, thick, color=gov-danger!50},
+    tag/.style={font=\tiny, text=gov-muted, fill=white, inner sep=1pt}
+]
+
+% === NODOS PRINCIPALES (cadena vertical) ===
+\node[root] (root) at (0, 0) {Propuesta\\Recibida};
+\node[node-step] (s1)  at (0, -3.2) {Subetapa 1:\\Admisión\\(Docs Mínimos, Art. 71)};
+\node[node-step] (s2)  at (0, -6.4) {Subetapa 2:\\Calificación\\(Capacidad, Art. 72)};
+\node[node-step] (s3)  at (0, -9.6) {Subetapa 3:\\Eval. Técnica\\(Puntaje $\geq$ mín., Art. 75.1)};
+\node[node-step] (s4)  at (0, -12.8) {Subetapa 4:\\Eval. Económica\\(Rango 95\%--110\%, Art. 74, 75.1, 133)};
+
+% === NODOS DE RESULTADO ===
+\node[reject] (r1) at (-6, -3.2)  {NO ADMITIDO};
+\node[reject] (r2) at (-6, -6.4)  {NO CALIFICA};
+\node[reject] (r3) at (-6, -9.6)  {DESCALIFICADO\\(Técnico)};
+\node[reject] (r4) at (-6, -12.8) {DESCALIFICADO\\(Precio)};
+\node[success] (ok) at (6, -12.8) {ADJUDICADO\\Buena Pro};
+
+% === FLECHAS CADENA PRINCIPAL ===
+\draw[arr] (root) -- (s1);
+\draw[arr] (s1) -- (s2);
+\draw[arr] (s2) -- (s3);
+\draw[arr] (s3) -- (s4);
+
+% === FLECHAS DE DESCARTE (izquierda) ===
+\draw[arr-no] (s1.west) -- ++(-1.2,0) |- node[tag, pos=0.25] {No} (r1.east);
+\draw[arr-no] (s2.west) -- ++(-1.2,0) |- node[tag, pos=0.25] {No} (r2.east);
+\draw[arr-no] (s3.west) -- ++(-1.2,0) |- node[tag, pos=0.25] {No} (r3.east);
+\draw[arr-no] (s4.west) -- ++(-1.2,0) |- node[tag, pos=0.25] {Fuera} (r4.east);
+
+% === FLECHA DE ÉXITO (derecha) ===
+\draw[arr-ok] (s4.east) -- ++(1.2,0) |- node[tag, pos=0.25] {Dentro} (ok.west);
+
+\end{tikzpicture}%
+}
+\caption{Árbol de decisión simplificado del motor de evaluación}
+\end{figure}
+\vspace*{\fill}
+
+% ============================================================
+% SECCIÓN 6: MODELO DE DATOS CONCEPTUAL
+% ============================================================
+\section{Modelo de Datos Conceptual}
+
+\subsection{Entidades Principales}
+
+\begin{longtable}{C{4cm}C{3.2cm}R{6.8cm}}
+\toprule
+\textbf{Entidad} & \textbf{Descripción} & \textbf{Atributos Clave} \\
+\midrule
+\endhead
+\texttt{Procedimiento} & Convocatoria de selección & id, tipo, estado, entidad, objeto, monto, fechas, normativa \\
+\midrule
+\texttt{Bases} & Documento rector del proceso & id\_procedimiento, requisitos[], factores[], anexos[], cronograma \\
+\midrule
+\texttt{Postulante} & Proveedor participante & id, ruc, razon\_social, datos\_legales, experiencia[], capacidad\_financiera \\
+\midrule
+\texttt{Propuesta} & Oferta del postulante & id, id\_procedimiento, id\_postulante, tipo, estado, fecha\_presentacion \\
+\midrule
+\texttt{PropuestaTecnica} & Documentos técnicos & id\_propuesta, metodologia, personal[], equipamiento[], certificaciones[] \\
+\midrule
+\texttt{PropuestaEconomica} & Oferta económica & id\_propuesta, precio\_total, precio\_unitario[], formula\_reajuste, garantias[] \\
+\midrule
+\texttt{Evaluacion} & Resultado de evaluación & id\_propuesta, id\_evaluador, puntajes[], estado, observaciones[] \\
+\midrule
+\texttt{Regla} & Regla del motor & id, codigo, tipo, condicion, accion, normativa\_base, vigente \\
+\midrule
+\texttt{Alerta} & Alerta generada & id\_evaluacion, tipo, severidad, descripcion, fundamento\_legal \\
+\bottomrule
+\end{longtable}
+\captionof{table}{Entidades principales del modelo de datos conceptual}
+
+\subsection{Relaciones Principales}
+
+\begin{itemize}
+    \item Un \texttt{Procedimiento} tiene \textbf{una o más} \texttt{Bases} asociadas.
+    \item Un \texttt{Procedimiento} puede recibir \textbf{múltiples} \texttt{Propuestas} de diferentes \texttt{Postulantes}.
+    \item Una \texttt{Propuesta} tiene \textbf{una} \texttt{PropuestaTecnica} y \textbf{una} \texttt{PropuestaEconomica}.
+    \item Una \texttt{Propuesta} genera \textbf{una} \texttt{Evaluacion} por cada \texttt{Regla} aplicable.
+    \item Una \texttt{Evaluacion} puede generar \textbf{cero o varias} \texttt{Alertas}.
+    \item Las \texttt{Reglas} se agrupan por \texttt{tipo} (admisión, calificación, evaluación técnica, evaluación económica) y versión normativa (Art. 70 Reglamento DS 009-2025-EF).
+\end{itemize}
+
+% ============================================================
+% SECCIÓN 7: REQUISITOS FUNCIONALES Y NO FUNCIONALES
+% ============================================================
+\section{Requisitos del Sistema}
+
+\subsection{Requisitos Funcionales Clave (Épicas)}
+
+\begin{longtable}{cC{2cm}p{8cm}}
+\toprule
+\textbf{ID} & \textbf{Módulo} & \textbf{Descripción} \\
+\midrule
+\endhead
+RF-01 & Preparación & El sistema debe parsear las bases del procedimiento (PDF) e identificar automáticamente requisitos, factores de evaluación y cronograma. \\
+RF-02 & Preparación & El sistema debe estructurar la propuesta técnica según el formato exigido en las bases, incluyendo portada, declaraciones, anexos y documentación de respaldo. \\
+RF-03 & Preparación & El sistema debe generar la propuesta económica con cálculos automáticos (precios, IGV, garantías, fórmula de reajuste). \\
+RF-04 & Preparación & El sistema debe validar que toda la documentación obligatoria esté presente antes de la presentación. \\
+RF-05 & Revisión & El sistema debe comparar cada propuesta contra los TDR y requisitos de las bases punto por punto. \\
+RF-06 & Revisión & El sistema debe identificar alertas de descalificación con el fundamento legal exacto. \\
+RF-07 & Revisión & El sistema debe generar una matriz comparativa de propuestas con puntajes calculados automáticamente. \\
+RF-08 & Motor & El motor de reglas debe ser configurable para adaptarse a distintos tipos de procedimiento y normativa. \\
+RF-09 & Motor & Las reglas deben versionarse y tener vigencia temporal según cambios normativos. \\
+RF-10 & General & El sistema debe integrarse con SEACE para consultar procedimientos y publicar resultados. \\
+\bottomrule
+\end{longtable}
+\captionof{table}{Épicas funcionales del sistema}
+
+\subsection{Requisitos No Funcionales}
+
+\begin{longtable}{cC{2.5cm}p{8cm}}
+\toprule
+\textbf{ID} & \textbf{Categoría} & \textbf{Descripción} \\
+\midrule
+\endhead
+RNF-01 & Seguridad & Autenticación multifactor. Datos cifrados en reposo y en tránsito (TLS 1.3). Cumplimiento de Ley de Protección de Datos Personales (Ley 29733). \\
+RNF-02 & Performance & El motor de reglas debe evaluar una propuesta completa en menos de 5 segundos. \\
+RNF-03 & Disponibilidad & 99.5\% de uptime en horario laboral (lunes a viernes 8:00--18:00). \\
+RNF-04 & Escalabilidad & Soporte para al menos 500 usuarios concurrentes y 1,000 procedimientos activos. \\
+RNF-05 & Auditabilidad & Registro de auditoría completo de todas las evaluaciones y cambios en reglas. Trazabilidad de decisión. \\
+RNF-06 & Usabilidad & La interfaz debe cumplir con estándares WCAG 2.1 AA. Tiempo de aprendizaje $<$ 30 minutos. \\
+RNF-07 & Mantenibilidad & El motor de reglas debe permitir agregar nuevas reglas sin modificar código. Arquitectura modular. \\
+\bottomrule
+\end{longtable}
+\captionof{table}{Requisitos no funcionales del sistema}
+
+% ============================================================
+% SECCIÓN 8: RIESGOS Y MITIGACIÓN
+% ============================================================
+\section{Análisis de Riesgos}
+
+\begin{longtable}{R{3.5cm}R{3.8cm}R{5cm}C{1.8cm}}
+\toprule
+\textbf{Riesgo} & \textbf{Impacto} & \textbf{Mitigación} & \textbf{Severidad} \\
+\midrule
+\endhead
+Cambios normativos no previstos & Reglas del motor quedan obsoletas & Arquitectura de reglas configurable. Sistema de alertas normativas. Versionado semántico de reglas. & Alta \\
+\midrule
+Bases en formato no estructurado (PDF imagen escaneado) & Falla en parseo automático & OCR + validación manual. Fallback a carga asistida. & Alta \\
+\midrule
+Resistencia al cambio de evaluadores & Baja adopción del módulo de revisión & Interfaz intuitiva. Capacitación. Modo híbrido (automático + manual). & Media \\
+\midrule
+Precisión del motor de reglas $<$ 95\% & Falsos positivos/negativos en alertas & Validación cruzada con casos históricos. Mejora continua. & Alta \\
+\midrule
+Integración SEACE limitada o sin API pública & Dependencia de scraping o carga manual & Monitorización de cambios en SEACE. Plan de contingencia manual. & Media \\
+\midrule
+Cumplimiento de seguridad de datos del Estado & Exposición de información sensible & Cifrado extremo a extremo. Certificaciones ISO 27001, SGSI. & Alta \\
+\bottomrule
+\end{longtable}
+\captionof{table}{Matriz de riesgos del proyecto}
+
+% ============================================================
+% CIERRE
+% ============================================================
+\newpage
+\section*{Control de Cambios}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{llll}
+\toprule
+\textbf{Versión} & \textbf{Fecha} & \textbf{Cambio} & \textbf{Autor} \\
+\midrule
+1.0 & Junio 2026 & Creación inicial del documento & Equipo PM \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\end{document}

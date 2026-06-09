@@ -1,0 +1,510 @@
+% ============================================================
+% DOCUMENTO 7: SISTEMA DE USUARIOS, AUTENTICACIÓN Y ROLES
+% Plataforma de Automatización para Procesos de Selección - GovTech
+% ============================================================
+\documentclass[12pt,a4paper]{article}
+\usepackage{00-estilo-govtech}
+
+\begin{document}
+
+\makegovcover{Sistema de Usuarios}{Autenticación, Roles e Integración con APIs del Estado}{07}{1.0}
+
+\tableofcontents
+\newpage
+
+% ============================================================
+% SECCIÓN 1
+% ============================================================
+\section{Introducción}
+
+Este documento describe el \textbf{sistema de autenticación, registro y roles} de la plataforma, desde una perspectiva \highlight{vertical}: la plataforma controla el ciclo de vida completo del usuario, desde su identificación como proveedor del Estado hasta la obtención de la buena pro.
+
+\subsection{Principios de Diseño}
+
+\begin{enumerate}
+    \item \textbf{El RUC es la identidad.} Un postor no es una persona con email: es una empresa con RUC. El email es solo un medio de comunicación.
+    \item \textbf{Validación contra el Estado.} Toda cuenta de postor se valida contra el RNP (Registro Nacional de Proveedores) en tiempo real. No hay cuentas ``de prueba''.
+    \item \textbf{Autenticación delegada para personas, propia para empresas.} Evaluadores y admins usan Auth0 (Google). Postores usan RUC + FUP como su ``login''.
+    \item \textbf{El perfil es el producto.} Cada dato que el postor carga se reutiliza en todas sus futuras propuestas. La plataforma se vuelve más valiosa con cada uso.
+\end{enumerate}
+
+\subsection{¿Por qué una visión vertical?}
+
+En un SaaS horizontal típico, el registro es solo \textit{``email + contraseña''} y el valor está en la herramienta como cascarón vacío. En un modelo vertical, el registro es \textit{``RUC + FUP''} y el valor está en \textbf{los datos acumulados del postor}. La plataforma recuerda quién es, qué ha hecho, a qué puede postular --- y cada vez que lo usa, su perfil se enriquece.
+
+\begin{itemize}
+    \item \textbf{Horizontal:} Todos los datos los ingresa el usuario cada vez. No hay memoria del Estado.
+    \item \textbf{Vertical:} El RUC trae los datos del Estado automáticamentelo que el postor ya cargó antes se reutiliza.
+\end{itemize}
+
+% ============================================================
+% SECCIÓN 2
+% ============================================================
+\section{Modelo de Usuarios}
+
+\subsection{Roles del Sistema}
+
+La plataforma define \textbf{tres roles} que corresponden directamente a actores reales del proceso de contratación estatal:
+
+\begin{description}
+    \item[Postor (Proveedor)] Persona natural o jurídica que se presenta a un procedimiento de selección. Arma propuestas técnicas y económicas.
+    \item[Evaluador (Entidad)] Funcionario de la entidad contratante. Puede ser DEC, Jurado Técnico, o Comité de Selección. Revisa propuestas y ejecuta el motor de reglas.
+    \item[Admin Global] Gestor de la plataforma. Crea evaluadores, asigna permisos, audita el sistema.
+\end{description}
+
+\subsection{Matriz de Permisos}
+
+\begin{longtable}{C{2.5cm}C{2.5cm}C{2.5cm}C{2.5cm}}
+\toprule
+\textbf{Funcionalidad} & \textbf{Postor} & \textbf{Evaluador} & \textbf{Admin} \\
+\midrule
+\endhead
+Registrarse por RUC & \ok & -- & -- \\
+Iniciar sesión & \ok & \ok & \ok \\
+Ver su perfil de empresa & \ok & -- & -- \\
+Cargar bases de procedimiento & \ok & -- & -- \\
+Armar propuesta técnica/económica & \ok & -- & -- \\
+Descargar propuesta en PDF & \ok & -- & -- \\
+\midrule
+Cargar propuesta de postor & -- & \ok & -- \\
+Ejecutar motor de reglas & -- & \ok & -- \\
+Ver matriz comparativa & -- & \ok & \ok \\
+Otorgar buena pro & -- & \ok & -- \\
+\midrule
+Crear/modificar usuarios & -- & -- & \ok \\
+Asignar roles & -- & -- & \ok \\
+Ver logs de auditoría & -- & \ok & \ok \\
+\bottomrule
+\end{longtable}
+\captionof{table}{Matriz de permisos por rol}
+
+\subsection{Estimación de Usuarios}
+
+\begin{longtable}{lcc}
+\toprule
+\textbf{Tipo de Usuario} & \textbf{MVP (proyectado)} & \textbf{Escalado} \\
+\midrule
+\endhead
+Postores registrados & 10--20 (siembra inicial) & 500+ \\
+Evaluadores por entidad & 2--5 & 10--50 \\
+Admins globales & 1 & 2--5 \\
+\midrule
+\textbf{Concurrentes estimados} & \textbf{10--30} & \textbf{1,000--5,000} \\
+\bottomrule
+\end{longtable}
+\captionof{table}{Volumen de usuarios proyectado}
+
+\noindent El sistema escala horizontalmente con JWT sin estado. El cuello de botella no es la autenticación, sino el motor de reglas.
+
+% ============================================================
+% SECCIÓN 3
+% ============================================================
+\section{Flujo de Registro por Rol}
+
+Cada rol tiene un flujo de registro distinto. No existe un formulario único de \textit{``crear cuenta''}.
+
+\subsection{Registro del Postor}
+
+Este es el flujo más complejo porque requiere validación contra el RNP:
+
+\begin{enumerate}
+    \item El postor ingresa su \textbf{RUC} (11 dígitos). No se pide email primero. El RUC es la llave primaria.
+    \item El sistema consulta la \textbf{FUP (Ficha Única del Proveedor)} vía API del RNP.
+    \item Validaciones automáticas:
+        \begin{itemize}
+            \item RUC existe y está activo en SUNAT.
+            \item Proveedor no está en el Registro de Inhabilitados.
+            \item CCLC (Constancia de Capacidad Libre de Contratación) vigente.
+        \end{itemize}
+    \item Si todo es correcto: se crea la cuenta con los datos oficiales del RNP (razón social, domicilio fiscal, actividad económica). El sistema \textbf{nunca pide al postor que tipee su razón social} --- la trae del Estado.
+    \item Si algo falla: registro denegado con mensaje claro.
+    \item \textbf{Opcional:} El postor puede vincular su email o cuenta Google para acceder más rápido.
+\end{enumerate}
+
+\noindent ¿Por qué este flujo es vertical? Porque la identidad no está en el email, está en el RUC. La plataforma no pregunta \textit{``¿cómo te llamás?''} porque el Estado ya lo sabe.
+
+\subsection{Registro del Evaluador}
+
+Los evaluadores \textbf{no se autoregistran}. Son creados por un Admin:
+
+\begin{enumerate}
+    \item Admin ingresa los datos del evaluador: DNI, entidad, subtipo (DEC, Jurado, o Comité).
+    \item El sistema envía un email de invitación al evaluador.
+    \item El evaluador acepta y configura su acceso (Google login o email + contraseña).
+\end{enumerate}
+
+\noindent El evaluador queda vinculado a una entidad contratante específica. Los subtipos son:
+
+\vspace{0.3cm}
+\begin{minipage}{\textwidth}
+\begin{tabular}{C{4cm}R{9.5cm}}
+\hline
+\textbf{Subtipo} & \textbf{Función} \\
+\hline
+DEC (Dirección de Contrataciones) & Revisión administrativa: admisión y calificación \\
+Jurado Técnico & Evaluación técnica y económica (puntajes) \\
+Comité de Selección & Decisión final, otorgamiento de buena pro \\
+\hline
+\end{tabular}
+\end{minipage}
+
+\subsection{Registro del Admin}
+
+\begin{itemize}
+    \item Se crea únicamente por \textbf{seed inicial} en la base de datos.
+    \item Desde la cuenta admin se pueden crear otros admins.
+    \item El admin NO accede a funcionalidades de postor o evaluador.
+    \item Login obligatorio con Google + MFA.
+\end{itemize}
+
+% ============================================================
+% SECCIÓN 4
+% ============================================================
+\section{Arquitectura de Autenticación}
+
+\clearpage
+\subsection{Estrategia Híbrida}
+
+\vspace*{\fill}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    layer/.style={
+        rectangle, rounded corners=3pt,
+        minimum width=12cm, minimum height=0.9cm,
+        align=center, font=\small, text=gov-text,
+        drop shadow={shadow xshift=0.5pt, shadow yshift=-0.5pt, opacity=0.3}
+    },
+]
+
+\node[layer, fill=gov-secondary!15, draw=gov-secondary!80] (auth0) at (0,2)
+    {\textcolor{gov-secondary}{\textbf{Capa Auth0}} --- Google Login, MFA, Sesiones, Tokens JWT};
+\node[layer, fill=gov-primary!15, draw=gov-primary!80] (custom) at (0,0)
+    {\textcolor{gov-primary}{\textbf{Capa Propia}} --- Validaci{\'o}n RUC/RNP, Roles, Middleware de autorizaci{\'o}n};
+\node[layer, fill=gov-success!15, draw=gov-success!80] (db) at (0,-2)
+    {\textcolor{gov-success}{\textbf{Capa de Datos}} --- Perfiles de postores, entidades, logs de auditor{\'i}a};
+
+\draw[arrow] (auth0) -- (custom);
+\draw[arrow] (custom) -- (db);
+
+\end{tikzpicture}
+\caption{Arquitectura híbrida: Auth0 + capa propia}
+\end{figure}
+\vspace*{\fill}
+
+\subsection{Matriz de Responsabilidades}
+
+\begin{longtable}{C{2.5cm}R{4cm}R{4cm}}
+\toprule
+\textbf{Funcionalidad} & \textbf{Lo resuelve} & \textbf{Motivo} \\
+\midrule
+\endhead
+Login con Google & Auth0 & Listo para usar: MFA, recuperación, sesiones \\
+Login con RUC + FUP & Capa propia & Auth0 desconoce RUC y RNP \\
+Vincular Google a cuenta postor & Auth0 + Propia & Auth0 da el token; nosotros lo asociamos al RUC \\
+Roles y permisos & Capa propia (middleware) & Son de negocio, no de identidad \\
+Registro de postores & Capa propia & Validación RNP es lógica de negocio \\
+Logs de acceso & Auth0 + Propia & Auth0 loga quién; nosotros logamos qué hizo \\
+\bottomrule
+\end{longtable}
+\captionof{table}{Responsabilidades del sistema de autenticación}
+
+\subsection{Comparativa de Proveedores}
+
+\begin{longtable}{C{4.5cm}C{1.8cm}C{2.8cm}R{5.0cm}}
+\toprule
+\textbf{Criterio} & \textbf{Auth0} & \textbf{Firebase Auth} & \textbf{DIY} \\
+\midrule
+\endhead
+Costo inicial & Gratis (7k usuarios) & Gratis & \$0 \\
+Google login & \ok & \ok & -- \\
+MFA incluido & \ok & \ok & Requiere desarrollo \\
+Recuperación de clave & \ok & \ok & Requiere desarrollo \\
+Control sobre datos & Limitado & Limitado & Total \\
+Integración con RNP & No aplica & No aplica & Nuestra capa \\
+\bottomrule
+\end{longtable}
+\captionof{table}{Comparativa de proveedores de identidad}
+
+\noindent \textbf{Recomendación: Auth0} para la capa de personas, con capa propia de validación RNP por encima. Firebase Auth es alternativa viable. DIY no se justifica para un MVP.
+
+\subsection{Modelo de Datos}
+
+\begin{lstlisting}[caption={Esquema conceptual del modelo de usuarios}]
+-- TABLA: users
+users {
+    id: UUID (PK)
+    tipo: enum(POSTOR, EVALUADOR, ADMIN)
+    email: string (unique)
+    email_verified: boolean
+    auth0_id: string? (nullable)
+    created_at, ultimo_acceso: timestamp
+
+    -- Solo POSTORES
+    ruc: string (unique)
+    razon_social, domicilio_fiscal: string
+    actividad_economica: string
+    rnp_categoria: string?
+
+    -- Solo EVALUADORES
+    dni, nombres, apellidos: string
+    entidad_id: UUID
+    subtipo: enum(DEC, JURADO, COMITE)
+}
+
+-- TABLAS auxiliares
+entidades { id, nombre, tipo }
+roles { id, user_id, rol, granted_by }
+\end{lstlisting}
+
+% ============================================================
+% SECCIÓN 5
+% ============================================================
+\section{Integración con APIs del Estado}
+
+\clearpage
+\subsection{Arquitectura de Integración}
+
+\vspace*{\fill}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    api/.style={
+        rectangle, rounded corners=3pt,
+        draw=gov-primary!60, fill=gov-lightbg,
+        minimum width=3.5cm, minimum height=0.9cm,
+        align=center, font=\small, text=gov-text,
+        drop shadow={shadow xshift=0.5pt, shadow yshift=-0.5pt, opacity=0.3}
+    },
+    app/.style={
+        rectangle, rounded corners=5pt,
+        draw=gov-success!70, fill=gov-success!10,
+        minimum width=3.5cm, minimum height=1cm,
+        align=center, font=\small\bfseries, text=gov-text,
+        drop shadow={shadow xshift=0.5pt, shadow yshift=-0.5pt, opacity=0.3}
+    },
+]
+
+\node[app] (app) at (0,0) {Plataforma\\Motor de Registro};
+\node[api] (sunat) at (-5, -2) {SUNAT\\Consulta RUC};
+\node[api] (rnp) at (0, -2) {RNP / FUP\\OSCE};
+\node[api] (apiperu) at (5, -2) {ApisPeru\\REST (alternativa)};
+\node[api] (pladicop) at (0, -3.5) {Pladicop\\Futura};
+
+\draw[arrow] (app) -- (sunat);
+\draw[arrow] (app) -- (rnp);
+\draw[arrow, dashed] (app) -- (apiperu);
+\draw[arrow, dashed, color=gov-muted!40] (app) -- (pladicop);
+
+\end{tikzpicture}
+\caption{Diagrama de integración con APIs del Estado}
+\end{figure}
+\vspace*{\fill}
+
+\subsection{APIs Requeridas}
+
+\begin{longtable}{C{2.5cm}R{3cm}C{3cm}C{3cm}}
+\toprule
+\textbf{API} & \textbf{¿Para qué?} & \textbf{Tipo} & \textbf{Estado} \\
+\midrule
+\endhead
+SUNAT (RUC) & Validar que el postor existe, está activo y hábil & REST & Requiere token \\
+RNP/FUP (OSCE) & Traer perfil del proveedor, CCLC, inhabilitados & SOAP (legado) & Credenciales OSCE \\
+ApisPeru & Alternativa REST a SUNAT + RUC & REST & Token gratis \\
+RENIEC & Validar identidad de evaluadores & REST & Restringido \\
+Pladicop & Futura plataforma unificada & REST (futuro) & En construcción \\
+\bottomrule
+\end{longtable}
+\captionof{table}{APIs del Estado requeridas para validación de postores}
+
+\subsection{Estado Real de las APIs (probado)}
+
+Se realizaron pruebas de conectividad con las APIs del Estado. Resultados:
+
+\small
+\begin{longtable}{C{2.5cm}R{3.0cm}C{2.5cm}R{5.7cm}}
+\toprule
+\textbf{API} & \textbf{Endpoint probado} & \textbf{Resultado} & \textbf{Qué se necesita} \\
+\midrule
+\endhead
+SUNAT JSON & \url{api.sunat.gob.pe/v1/contribuyente/ruc/\{ruc\}} & 401 Unauthorized & Client ID + Secret del portal SUNAT \\
+SUNAT HTML & \url{e-consultaruc.sunat.gob.pe} & No accesible & Endpoint cambiado \\
+RNP SOAP & \url{rnp.gob.pe/ws/RNPWebService?wsdl} & Sin respuesta & Credenciales OSCE \\
+ApisPeru & \url{dniruc.apisperu.com/api/v1/ruc/\{ruc\}} & No probado (sin token) & Registro gratuito \\
+Pladicop & \url{gob.pe/pladicop} & No disponible & En construcción \\
+\bottomrule
+\end{longtable}
+\normalsize
+\captionof{table}{Resultados de pruebas de conectividad -- Junio 2026}
+
+\subsection{Estrategia de Integración Recomendada}
+
+Dado que las APIs del Estado tienen acceso restringido, se recomienda un enfoque en capas:
+
+\begin{enumerate}
+    \item \textbf{Desarrollo local (MVP):} Usar el simulador (\texttt{mock-test-apis.ps1}) que emula SUNAT + RNP con datos de ejemplo. No requiere conexión a internet.
+    \item \textbf{Producción temprana:} Integrar \textbf{ApisPeru} (https://apisperu.com). Es REST, tiene plan gratuito con 2,000 consultas mensuales, y devuelve: RUC, razón social, estado, condición, domicilio fiscal.
+    \item \textbf{Completo:} Solicitar credenciales a OSCE para RNP/FUP (proceso administrativo, toma semanas). Complementar con SUNAT API oficial si es necesario.
+\end{enumerate}
+
+\subsection{ApisPeru --- Integración Inmediata}
+
+\textbf{ApisPeru} es la solución más práctica para el MVP:
+
+\begin{itemize}
+    \item \textbf{Costo:} Gratis (2,000 consultas/mes).
+    \item \textbf{API:} GET /api/v1/ruc/\{ruc\}?token=\{token\}
+    \item \textbf{Respuesta:} \{ruc, razonSocial, estado, condicion, domicilioFiscal, representantes, ...\}
+    \item \textbf{Cobertura:} SUNAT + RENIEC en un solo endpoint.
+    \item \textbf{Setup:} Registrarse en apisperu.com, copiar token, listo.
+\end{itemize}
+
+Ejemplo de uso:
+
+\begin{lstlisting}[caption={Consulta a ApisPeru desde PowerShell}]
+$token = "tu-token-aqui"
+$ruc = "20562574241"
+$url = "https://dniruc.apisperu.com/api/v1/ruc/$ruc?token=$token"
+$response = Invoke-RestMethod -Uri $url
+# Resultado: {ruc, razonSocial, estado, condicion, ...}
+\end{lstlisting}
+
+\subsection{Simulador para Desarrollo Local}
+
+Para desarrollo sin depender de APIs reales, se creó un simulador:
+
+\begin{lstlisting}[caption={Uso del simulador mock-test-apis.ps1}]
+# Registro completo simulado
+.\scripts\mock-test-apis.ps1 -RUC "20562574241" -Modo "registro-completo"
+
+# Solo consulta RUC
+.\scripts\mock-test-apis.ps1 -RUC "20562574241" -Modo "ruc"
+
+# Salida esperada:
+# [PASO 1] Postor ingresa RUC
+# [PASO 2] SUNAT: ACTIVO - HABIDO
+# [PASO 3] RNP: Categoria A - Sin impedimentos
+# [PASO 4] CCLC: Vigente hasta 2027-12-31
+# [PASO 5] CUENTA CREADA: {ruc, razonSocial, ...}
+\end{lstlisting}
+
+El simulador se encuentra en \texttt{scripts/mock-test-apis.ps1} y contiene datos de ejemplo de proveedores reales y simulados.
+
+\subsection{Flujo Completo de Validación}
+
+\begin{lstlisting}[caption={Pseudocódigo del flujo de validación real}]
+FUNCTION validar_postor(ruc):
+    // NIVEL 1: SUNAT (via ApisPeru o API oficial)
+    sunat = CONSULTAR_SUNAT(ruc)
+    IF sunat.estado != "ACTIVO":
+        RETURN {valido: false, motivo: "RUC no activo en SUNAT"}
+
+    // NIVEL 2: RNP (via OSCE o simulado)
+    rnp = CONSULTAR_RNP(ruc)
+    IF NOT rnp.inscrito:
+        RETURN {valido: false, motivo: "No inscrito en RNP"}
+    IF rnp.inhabilitado:
+        RETURN {valido: false, motivo: "Proveedor inhabilitado"}
+
+    // NIVEL 3: CCLC (via RNP)
+    IF NOT rnp.cclc_vigente:
+        RETURN {valido: false, motivo: "CCLC vencida"}
+
+    RETURN {valido: true, datos: sunat + rnp}
+\end{lstlisting}
+
+\subsection{Manejo de Caídas de API}
+
+Cuando una API del Estado no está disponible (especialmente RNP, que es el menos estable):
+
+\begin{itemize}
+    \item El registro queda en estado \texttt{PENDIENTE\_VALIDACION}.
+    \item El postor puede navegar la plataforma pero no cargar propuestas hasta ser validado.
+    \item Un admin puede validar manualmente si es urgente.
+    \item Retry automático con backoff exponencial (3 intentos, espera 5s, 15s, 45s).
+    \item En desarrollo, el mock permite trabajar offline completamente.
+\end{itemize}
+
+% ============================================================
+% SECCIÓN 6
+% ============================================================
+\section{Seguridad y Cumplimiento}
+
+\subsection{Requisitos de Seguridad}
+
+\begin{longtable}{C{3.5cm}R{10cm}}
+\toprule
+\textbf{Requisito} & \textbf{Implementación} \\
+\midrule
+\endhead
+Contraseñas seguras & bcrypt para postores sin Google login \\
+JWT con expiración & Access: 15 min | Refresh: 7 días (Auth0) \\
+MFA & Obligatorio en admins, opcional en evaluadores \\
+HTTPS & Obligatorio en todas las comunicaciones \\
+Rate limiting & 5 intentos de login/minuto por IP \\
+Logs de acceso & Timestamp, IP, user-agent en cada login \\
+Alertas de acceso & Email al usuario si hay login desde dispositivo/IP nuevo \\
+\bottomrule
+\end{longtable}
+
+\subsection{Protección de Datos (Ley 29733)}
+
+\begin{itemize}
+    \item Datos sensibles (RUC, DNI, capacidad financiera) protegidos por \textbf{Ley 29733}.
+    \item FUP cacheados localmente pero \textbf{nunca expuestos} a otros postores.
+    \item Evaluadores solo ven datos de postores de sus propios procedimientos.
+    \item Admin ve metadatos pero \textbf{no} datos financieros de postores.
+\end{itemize}
+
+% ============================================================
+% SECCIÓN 7
+% ============================================================
+\section{Decisiones y Tradeoffs}
+
+\subsection{Decisiones Tomadas}
+
+\begin{longtable}{C{2.5cm}R{4.5cm}R{4.5cm}}
+\toprule
+\textbf{Decisión} & \textbf{Opción elegida} & \textbf{Alternativa descartada} \\
+\midrule
+\endhead
+Login de postores & RUC + FUP (capa propia) & Email+password solo: se pierde validación estatal \\
+Login de evaluadores & Auth0 (Google) & Capa propia: resolver auth no agrega valor al negocio \\
+Registro & Diferenciado por rol & Único: cada rol tiene requisitos muy distintos \\
+Roles almacenados & Base de datos propia & Auth0 metadata: los roles tienen lógica de negocio \\
+Verificación email & Obligatoria para evaluadores, opcional para postores & Obligatoria universal: postor ya validado por RUC \\
+\bottomrule
+\end{longtable}
+
+\subsection{Riesgos Identificados}
+
+\begin{longtable}{C{3cm}R{4cm}R{6cm}}
+\toprule
+\textbf{Riesgo} & \textbf{Impacto} & \textbf{Mitigación} \\
+\midrule
+\endhead
+API del RNP caída & Postores no pueden registrarse & Validación offline + cola de reprocesamiento \\
+Auth0 cambia precios & Costo inesperado & Contrato enterprise / migrar a Firebase \\
+Suplantación RUC & Falsificación de identidad & Validar documento adicional para montos altos \\
+Fuga de datos FUP & Vulneración Ley 29733 & Cifrado, acceso minimizado, auditoría \\
+\bottomrule
+\end{longtable}
+
+% ============================================================
+% SECCIÓN 8
+% ============================================================
+\section{Próximos Pasos en Trello}
+
+\begin{itemize}
+    \item Actualizar \textbf{US-21} con el flujo de registro vertical: RUC, validación RNP, vinculación opcional Google.
+    \item Actualizar \textbf{US-22} con la diferenciación: evaluadores los crea un admin, no hay autoregistro para ese rol.
+    \item Crear tarea técnica para integrar API del RNP/FUP (dependencia externa).
+\end{itemize}
+
+% ============================================================
+\vspace{1cm}
+\begin{center}
+\textcolor{primaryblue}{\large\bfseries --- Fin del Documento ---}
+\end{center}
+
+\end{document}

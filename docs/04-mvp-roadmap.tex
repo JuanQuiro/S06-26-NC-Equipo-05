@@ -1,0 +1,505 @@
+% ============================================================
+% DOCUMENTO 4: MVP, ROADMAP Y ESTRATEGIA DE PRODUCTO
+% Plataforma de Automatización para Procesos de Selección - GovTech
+% ============================================================
+\documentclass[12pt,a4paper]{article}
+\usepackage{00-estilo-govtech}
+\usepackage{multirow}
+
+\begin{document}
+
+\makegovcover{MVP y Roadmap}{Alcance, Sprints y Criterios de Corte}{04}{1.0}
+
+\tableofcontents
+\newpage
+
+% ============================================================
+% SECCIÓN 1: DEFINICIÓN DEL MVP
+% ============================================================
+\section{Definición del MVP}
+
+\subsection{¿Qué es el MVP?}
+
+El \textbf{Producto Mínimo Viable} es la versión más pequeña de la plataforma que permite validar la hipótesis central: \textit{``Una plataforma que automatiza el armado y revisión de propuestas técnicas reduce significativamente el tiempo y los errores en los procesos de selección pública.''}
+
+\subsection{Principios Rectores del MVP}
+
+\begin{itemize}
+    \item \textbf{Una cosa a la vez:} Preferimos un flujo completo del módulo de preparación a tres flujos a medias.
+    \item \textbf{Validar, no adivinar:} Cada funcionalidad debe responder a una hipótesis validable.
+    \item \textbf{El motor de reglas es el core:} Sin reglas de negocio, la plataforma no tiene valor diferencial.
+    \item \textbf{Datos reales, no simulaciones:} El MVP debe funcionar con bases y propuestas reales (o lo más cercano posible).
+\end{itemize}
+
+\clearpage
+\subsection{Alcance del MVP}
+
+\vspace*{\fill}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    box/.style={
+        rectangle, rounded corners=3pt,
+        minimum width=4.5cm, minimum height=1.2cm,
+        align=center, font=\small,
+        text=gov-text,
+        drop shadow={shadow xshift=0.5pt, shadow yshift=-0.5pt, opacity=0.3}
+    }
+]
+
+\node[box, fill=gov-success!18, draw=gov-success!80] (prep) at (0,0) {{\large INCLUIDO}\\[0.1cm]Módulo de Preparación\\\footnotesize(flujo completo)};
+
+\node[box, fill=gov-success!18, draw=gov-success!80] (rev) at (5.5,0) {{\large INCLUIDO}\\[0.1cm]Módulo de Revisión\\\footnotesize(motor de reglas + alertas)};
+
+\node[box, fill=gov-warning!15, draw=gov-warning!80] (user) at (0,-2) {{\large BORDE}\\[0.1cm]Gestión de Usuarios\\\footnotesize(login básico, roles)};
+
+\node[box, fill=gov-warning!15, draw=gov-warning!80] (integracion) at (5.5,-2) {{\large BORDE}\\[0.1cm]Integración SEACE\\\footnotesize(consulta básica)};
+
+\node[box, fill=gov-muted!10, draw=gov-muted!80, text=gov-muted] (fuera) at (2.75,-3.5) {{\large FUERA DEL MVP}\\[0.1cm]\footnotesize Múltiples procedimientos\\integración total SEACE\\reportes avanzados\\notificaciones push};
+
+\draw[arrow] (prep) -- (user);
+\draw[arrow] (rev) -- (integracion);
+\draw[arrow] (user) -- (fuera);
+\draw[arrow] (integracion) -- (fuera);
+
+\end{tikzpicture}
+\caption{Alcance del MVP}
+\end{figure}
+\vspace*{\fill}
+
+\subsection{Lo que NO incluye el MVP (futuras iteraciones)}
+
+\begin{longtable}{C{2.5cm}C{2.5cm}R{8.5cm}}
+\toprule
+\textbf{Característica} & \textbf{Justificación} & \textbf{Cuándo agregarla} \\
+\midrule
+\endhead
+Integración total SEACE (envío automático) & Alta complejidad técnica, sin API pública clara & Post-MVP fase 1 \\
+\midrule
+Múltiples tipos de procedimiento simultáneos & Complejidad adicional no necesaria para validación & Post-MVP fase 1 \\
+\midrule
+Dashboard de analytics avanzado & No esencial para la validación de la hipótesis central & Post-MVP fase 2 \\
+\midrule
+App mobile & No necesaria para el perfil de usuario inicial & Post-MVP fase 3 \\
+\midrule
+Multi-idioma (inglés / portugués) & Mercado inicial es Perú & Post-MVP fase 3 \\
+\midrule
+Sistema de pagos / suscripciones & No necesario para el prototipo funcional & Post-MVP fase 2 \\
+\midrule
+Módulo de contratación directa y comparación de precios & Enfoque inicial en LP y CP & Post-MVP fase 1 \\
+\bottomrule
+\end{longtable}
+\captionof{table}{Funcionalidades excluidas del alcance del MVP}
+
+% ============================================================
+% SECCIÓN 2: USER STORIES
+% ============================================================
+\section{User Stories del MVP}
+
+\subsection{Épica 1: Gestión de Procedimientos}
+
+\begin{longtable}{C{1.5cm}C{1.5cm}R{8.5cm}C{2cm}}
+\toprule
+\textbf{ID} & \textbf{Story Points} & \textbf{Historia} & \textbf{Prioridad} \\
+\midrule
+\endhead
+US-01 & M & Como postulante, quiero crear un nuevo procedimiento de selección cargando las bases en PDF para que el sistema identifique automáticamente los requisitos. & MUST \\
+\midrule
+US-02 & S & Como postulante, quiero ver el resultado del parseo de las bases para verificar que la información extraída es correcta. & MUST \\
+\midrule
+US-03 & S & Como postulante, quiero corregir manualmente campos del parseo para cuando el sistema no haya identificado correctamente algún requisito. & SHOULD \\
+\midrule
+US-04 & M & Como postulante, quiero que el sistema identifique los anexos obligatorios de las bases para saber qué documentos debo preparar. & MUST \\
+\midrule
+US-05 & S & Como postulante, quiero visualizar un cronograma del procedimiento con las fechas clave extraídas de las bases. & COULD \\
+\bottomrule
+\end{longtable}
+\captionof{table}{User Stories de la Épica de Gestión de Procedimientos}
+
+\subsection{Épica 2: Armado de Propuesta Técnica}
+
+\begin{longtable}{C{1.5cm}C{1.5cm}R{8.5cm}C{2cm}}
+\toprule
+\textbf{ID} & \textbf{SP} & \textbf{Historia} & \textbf{Prioridad} \\
+\midrule
+\endhead
+US-06 & XL & Como postulante, quiero que el sistema genere la estructura de la propuesta técnica según el formato de las bases para solo tener que completar el contenido. & MUST \\
+\midrule
+US-07 & M & Como postulante, quiero cargar mi perfil de empresa (RUC, experiencia, certificaciones) para que el sistema lo mapee automáticamente contra los requisitos. & MUST \\
+\midrule
+US-08 & L & Como postulante, quiero completar cada sección de la propuesta técnica con ayuda de plantillas y sugerencias del sistema. & MUST \\
+\midrule
+US-09 & M & Como postulante, quiero que el sistema me muestre qué documentación me falta (gaps) y me alerte antes de presentar. & MUST \\
+\midrule
+US-10 & S & Como postulante, quiero descargar la propuesta técnica completa en PDF con el formato oficial. & MUST \\
+\bottomrule
+\end{longtable}
+\captionof{table}{User Stories de la Épica de Armado de Propuesta Técnica}
+
+\subsection{Épica 3: Propuesta Económica}
+
+\begin{longtable}{C{1.5cm}C{1.5cm}R{8.5cm}C{2cm}}
+\toprule
+\textbf{ID} & \textbf{SP} & \textbf{Historia} & \textbf{Prioridad} \\
+\midrule
+\endhead
+US-11 & M & Como postulante, quiero que el sistema genere la plantilla de propuesta económica con los rubros identificados de las bases. & MUST \\
+\midrule
+US-12 & M & Como postulante, quiero ingresar precios unitarios y que el sistema calcule automáticamente totales, IGV y garantías. & MUST \\
+\midrule
+US-13 & S & Como postulante, quiero que el sistema verifique que mi precio total esté dentro del rango esperado (no temerario, no excesivo). & SHOULD \\
+\bottomrule
+\end{longtable}
+\captionof{table}{User Stories de la Épica de Propuesta Económica}
+
+\subsection{Épica 4: Evaluación de Propuestas}
+
+\begin{longtable}{C{1.5cm}C{1.5cm}R{8.5cm}C{2cm}}
+\toprule
+\textbf{ID} & \textbf{SP} & \textbf{Historia} & \textbf{Prioridad} \\
+\midrule
+\endhead
+US-14 & L & Como evaluador, quiero cargar una propuesta de postulante para que el sistema la evalúe automáticamente contra las bases. & MUST \\
+\midrule
+US-15 & XL & Como evaluador, quiero que el motor de reglas ejecute las reglas de calificación y me muestre si el postulante cumple los requisitos mínimos. & MUST \\
+\midrule
+US-16 & L & Como evaluador, quiero que el motor calcule automáticamente el puntaje técnico y económico según los factores de evaluación. & MUST \\
+\midrule
+US-17 & M & Como evaluador, quiero que el sistema genere alertas de descalificación con el fundamento legal exacto. & MUST \\
+\midrule
+US-18 & M & Como evaluador, quiero ver una matriz comparativa de todos los postulantes con sus puntajes y alertas. & MUST \\
+\midrule
+US-19 & S & Como evaluador, quiero confirmar, modificar o rechazar cada alerta generada por el motor. & SHOULD \\
+\midrule
+US-20 & S & Como evaluador, quiero generar el informe de evaluación final en PDF. & SHOULD \\
+\bottomrule
+\end{longtable}
+\captionof{table}{User Stories de la Épica de Evaluación de Propuestas}
+
+\subsection{Épica 5: Autenticación y Roles}
+
+\begin{longtable}{C{1.5cm}C{1.5cm}R{8.5cm}C{2cm}}
+\toprule
+\textbf{ID} & \textbf{SP} & \textbf{Historia} & \textbf{Prioridad} \\
+\midrule
+\endhead
+US-21 & M & Como usuario, quiero registrarme e iniciar sesión en la plataforma para acceder a las funcionalidades según mi rol. & MUST \\
+\midrule
+US-22 & S & Como usuario, quiero tener roles diferenciados (postulante, evaluador, administrador) para ver solo las funcionalidades que me corresponden. & MUST \\
+\bottomrule
+\end{longtable}
+\captionof{table}{User Stories de la Épica de Autenticación y Roles}
+
+\subsection{Backlog Priorizado (Stack Rank)}
+
+\begin{enumerate}[label=\textbf{\arabic*.}]
+    \item US-01: Crear procedimiento cargando bases PDF
+    \item US-06: Generar estructura de propuesta técnica
+    \item US-07: Cargar perfil de empresa y mapear contra requisitos
+    \item US-09: Ver gaps documentales y generar alertas
+    \item US-04: Identificar anexos obligatorios
+    \item US-14: Cargar propuesta para evaluación automática
+    \item US-15: Motor de reglas de calificación
+    \item US-16: Cálculo automático de puntajes
+    \item US-17: Alertas de descalificación con fundamento legal
+    \item US-18: Matriz comparativa de postulantes
+    \item US-21: Autenticación y roles
+    \item US-02: Ver resultado del parseo
+    \item US-08: Completar secciones con plantillas
+    \item US-10: Descargar propuesta en PDF
+    \item US-11: Generar plantilla de propuesta económica
+    \item US-12: Cálculo automático de precios
+    \item US-19: Confirmar/modificar alertas
+    \item US-20: Generar informe de evaluación PDF
+    \item US-03: Corregir manualmente campos del parseo
+    \item US-13: Verificar precio no temerario
+\end{enumerate}
+
+% ============================================================
+% SECCIÓN 3: ROADMAP
+% ============================================================
+\clearpage
+\section{Roadmap del Producto}
+
+\subsection{Roadmap Visual (12 Meses)}
+
+\vspace*{\fill}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[govscale,
+    phase/.style={
+        rectangle, rounded corners=3pt,
+        minimum width=3cm, minimum height=1.5cm,
+        align=center, font=\small\bfseries,
+        text=white,
+        drop shadow={shadow xshift=0.5pt, shadow yshift=-0.5pt, opacity=0.3}
+    },
+    label/.style={
+        font=\footnotesize, text=gov-muted, align=center
+    }
+]
+
+% Línea de tiempo
+\draw[arrow-emph] (0,0) -- (16,0);
+
+% Hitos
+\node[phase, fill=gov-primary] (mvp) at (2,0) {MVP\\Jun--Ago 2026};
+\node[phase, fill=gov-secondary] (f1) at (6,0) {Fase 1\\Sep--Nov 2026};
+\node[phase, fill=gov-warning] (f2) at (10,0) {Fase 2\\Dic 2026--Feb 2027};
+\node[phase, fill=gov-muted] (f3) at (14,0) {Fase 3\\Mar--May 2027};
+
+% Detalles
+\node[label] at (2,-1.5) {Prep + Revisión\\1 tipo procedimiento\\20 reglas};
+\node[label] at (6,-1.5) {Multi-procedimiento\\SEACE integrado\\50+ reglas};
+\node[label] at (10,-1.5) {Analytics\\Suscripciones\\Pagos};
+\node[label] at (14,-1.5) {Mobile App\\Multi-idioma\\Expansi\'on Latam};
+
+% Hitos clave
+\foreach \x/\t in {2/Jul 2026, 6/Nov 2026, 10/Mar 2027, 14/May 2027} {
+    \node[fill=gov-accent, draw=gov-accent!80!black, circle, minimum size=9pt, inner sep=0pt] at (\x,0) {};
+    \node[above, font=\tiny, text=gov-muted] at (\x,0.35) {\t};
+}
+
+\end{tikzpicture}
+\caption{Roadmap del producto a 12 meses}
+\end{figure}
+\vspace*{\fill}
+
+\subsection{Detalle de Fases}
+
+\subsubsection{MVP (Julio -- Agosto 2026)}
+\begin{itemize}
+    \item \textbf{Objetivo:} Validar la hipótesis central con usuarios reales.
+    \item \textbf{Entregables:}
+    \begin{itemize}
+        \item Módulo de Preparación: carga de bases, parseo, armado de propuesta técnica y económica, checklist.
+        \item Módulo de Revisión: motor de reglas (20+ reglas), alertas de descalificación, matriz comparativa.
+        \item Autenticación básica con roles (postulante, evaluador).
+        \item Integración básica con SEACE (consulta de procesos).
+    \end{itemize}
+    \item \textbf{Métricas de éxito:}
+    \begin{itemize}
+        \item Precisión de parseo $\geq$ 70\%.
+        \item Precisión del motor de reglas $\geq$ 85\%.
+        \item Tiempo de armado de propuesta $<$ 30 min.
+        \item CSAT $\geq$ 4/5 en entrevistas con usuarios.
+    \end{itemize}
+\end{itemize}
+
+\subsubsection{Fase 1 (Septiembre -- Noviembre 2026)}
+\begin{itemize}
+    \item \textbf{Objetivo:} Escalar a todos los tipos de procedimiento y profundizar la integración SEACE.
+    \item \textbf{Entregables:}
+    \begin{itemize}
+        \item Soporte para todos los tipos de procedimiento de la Ley 32069.
+        \item Catálogo de 50+ reglas del motor.
+        \item Integración bidireccional con SEACE.
+        \item Módulo de contratación directa y comparación de precios.
+        \item Dashboard básico de métricas para el postulante.
+    \end{itemize}
+    \item \textbf{Métricas de éxito:}
+    \begin{itemize}
+        \item 100 procedimientos procesados en plataforma.
+        \item 30 proveedores activos.
+        \item NPS $\geq$ 30.
+    \end{itemize}
+\end{itemize}
+
+\subsubsection{Fase 2 (Diciembre 2026 -- Febrero 2027)}
+\begin{itemize}
+    \item \textbf{Objetivo:} Monetización y analytics.
+    \item \textbf{Entregables:}
+    \begin{itemize}
+        \item Sistema de suscripciones (freemium, pro, enterprise).
+        \item Módulo de analytics avanzado (tasas de éxito, comparativas, tendencias).
+        \item Pasarela de pagos integrada.
+        \item Alertas normativas automáticas (cambios en leyes, reglamentos, directivas).
+        \item API pública para integración con ERPs de proveedores.
+    \end{itemize}
+\end{itemize}
+
+\subsubsection{Fase 3 (Marzo -- Mayo 2027)}
+\begin{itemize}
+    \item \textbf{Objetivo:} Expansión regional.
+    \item \textbf{Entregables:}
+    \begin{itemize}
+        \item App mobile (iOS y Android).
+        \item Multi-idioma: inglés, portugués.
+        \item Adaptación del motor de reglas para otros países (Chile, Colombia, México).
+        \item Marketplace de plantillas y formatos.
+        \item Comunidad de proveedores.
+    \end{itemize}
+\end{itemize}
+
+% ============================================================
+% SECCIÓN 4: PROTOTIPOS FUNCIONALES
+% ============================================================
+\section{Estructura de Prototipos (Figma)}
+
+\subsection{Pantallas Clave del MVP}
+
+\begin{longtable}{C{2.5cm}C{2.5cm}R{8.5cm}}
+\toprule
+\textbf{Pantalla} & \textbf{Flujo} & \textbf{Elementos Clave} \\
+\midrule
+\endhead
+Login / Registro & Autenticación & Email, contraseña, selector de rol (postulante/evaluador), botón de registro \\
+\midrule
+Dashboard & Home & Resumen de procedimientos activos, próximas fechas, últimas actividades \\
+\midrule
+Nuevo Procedimiento & Carga de bases & Drop zone para PDF, barra de progreso de parseo, resumen de datos extraídos \\
+\midrule
+Verificación de Parseo & Post-carga & Tabla de requisitos identificados, factores de evaluación, cronograma extraído \\
+\midrule
+Perfil del Proveedor & Configuración & Formulario de datos de empresa, carga de documentación, experiencia, certificaciones \\
+\midrule
+Armado de Propuesta Técnica & Core preparación & Secciones editables, plantillas por sección, indicador de progreso, gaps alert \\
+\midrule
+Propuesta Económica & Core preparación & Tabla de rubros, precios unitarios, totales automáticos, verificación de rangos \\
+\midrule
+Checklist Final & Pre-presentación & Lista de verificación verde/amarillo/rojo, bloqueo de presentación si hay rojos \\
+\midrule
+Evaluación de Propuesta & Core revisión & Propuesta normalizada, resultado del motor de reglas, puntajes, alertas \\
+\midrule
+Matriz Comparativa & Evaluación & Tabla comparativa multi-postulante, puntajes totales, alertas por postulante \\
+\midrule
+Informe de Evaluación & Generación & Vista previa del informe, opción de exportar PDF \\
+\bottomrule
+\end{longtable}
+\captionof{table}{Pantallas clave del prototipo del MVP}
+
+% ============================================================
+% SECCIÓN 5: PLAN DEL PRODUCT MANAGER
+% ============================================================
+\section{Plan de Acción del Product Manager}
+
+\subsection{Semana a Semana (Checklist del PM)}
+
+\begin{longtable}{C{1.2cm}C{1.5cm}R{7.5cm}C{1.5cm}}
+\toprule
+\textbf{Semana} & \textbf{Día} & \textbf{Qué hacer} & \textbf{Duración} \\
+\midrule
+\endhead
+\multirow{4}{*}{S0} & Lunes & Kickoff del equipo. Alinear visión y alcance. & 1.5h \\
+ & Martes & Setup de herramientas (GitHub, Jira, Notion, Discord). & 1h \\
+ & Miércoles & Primera sesión de investigación de normativa. & 1h \\
+ & Viernes & Backlog inicial creado. Definir OKRs. & 1h \\
+\midrule
+\multirow{5}{*}{S1} & Lunes & Sprint Planning S1. Priorizar historias. & 1h \\
+ & Martes & Revisar avance de arquitectura y wireframes. & 30min \\
+ & Miércoles & Sesión de catálogo de reglas con el equipo. & 1h \\
+ & Jueves & Revisar prototipos en Figma. Dar feedback. & 30min \\
+ & Viernes & Sprint Review + Retrospectiva. Reporte semanal. & 1h \\
+\midrule
+\multirow{5}{*}{S2} & Lunes & Sprint Planning S2. & 1h \\
+ & Martes & Revisar avance de parser y API. & 30min \\
+ & Miércoles & Coordinar entrevistas con usuarios potenciales. & 1h \\
+ & Jueves & Revisar frontend de carga de bases. & 30min \\
+ & Viernes & Sprint Review + Retro. Ajustar backlog. & 1h \\
+\midrule
+\multirow{5}{*}{S3} & Lunes & Sprint Planning S3. & 1h \\
+ & Martes & Revisar motor de reglas versión 1. & 30min \\
+ & Miércoles & Preparar guía de entrevistas con usuarios. & 1h \\
+ & Jueves & Probar integración de módulos. & 30min \\
+ & Viernes & Sprint Review + Retro. Preparar entrevistas. & 1h \\
+\midrule
+\multirow{5}{*}{S4} & Lunes & Sprint Planning S4. Último sprint. & 1h \\
+ & Martes & Realizar entrevistas con usuarios (postulantes). & 2h \\
+ & Miércoles & Realizar entrevistas con evaluadores. Iterar feedback. & 2h \\
+ & Jueves & Ensayo de Demo Day. Polish final. & 2h \\
+ & Viernes & \textbf{DEMO DAY}. Presentación final. & -- \\
+\bottomrule
+\end{longtable}
+\captionof{table}{Checklist del Product Manager semana a semana}
+
+\subsection{Consejos para el PM}
+
+\begin{enumerate}
+    \item \textbf{No microgestiones.} Confía en tu equipo. Tu trabajo es destrabar bloqueos, no escribir código.
+    \item \textbf{Sé ruthless con el alcance.} Cada vez que alguien quiera agregar algo, pregúntate: ``¿Esto valida nuestra hipótesis central?'' Si la respuesta es no, no entra.
+    \item \textbf{Documenta todo.} Decisions, rationale, feedback de usuarios. En 5 semanas la memoria falla.
+    \item \textbf{Habla con usuarios desde la semana 1.} No esperes a tener el producto terminado. Valida temprano, valida seguido.
+    \item \textbf{Comunica en exceso.} Daily, updates semanales, cambios de alcance. No des nada por sentado.
+    \item \textbf{Prepara el Demo Day desde la semana 3.} No dejes la presentación para el último día.
+    \item \textbf{Celebra los logros.} 5 semanas es intenso. Reconoce el esfuerzo del equipo.
+\end{enumerate}
+
+% ============================================================
+% SECCIÓN 6: ANÁLISIS DE COMPETENCIA
+% ============================================================
+\section{Análisis de Competencia y Diferenciación}
+
+\subsection{Competencia Actual}
+
+\begin{longtable}{C{3cm}C{2.5cm}C{2.5cm}C{4.5cm}}
+\toprule
+\textbf{Competidor} & \textbf{Tipo} & \textbf{Cobertura} & \textbf{Enfoque} \\
+\midrule
+\endhead
+Perú Contrata & Portal informativo & Nacional & Información de licitaciones \\
+\midrule
+Licitaciones Perú & Agregador & Nacional & Alertas de oportunidades \\
+\midrule
+Gobierto Contratación & SaaS (España) & España / Latam? & Análisis con IA \\
+\midrule
+TuProveedor.pe & Portal informativo & Nacional & Directorio de proveedores \\
+\midrule
+American AI Logistics & SaaS (USA) & USA & Propuestas con IA \\
+\bottomrule
+\end{longtable}
+\captionof{table}{Competidores identificados en el mercado}
+
+\subsection{Nuestro Diferenciador}
+
+\begin{itemize}
+    \item \textbf{No solo informamos, CREAMOS.} No somos un portal de noticias de licitaciones. Nosotros armamos la propuesta por ti.
+    \item \textbf{No solo para postulantes, también para EVALUADORES.} Cubrimos ambas caras del proceso.
+    \item \textbf{Motor de reglas basado en normativa peruana VIGENTE.} No es IA genérica, son reglas de negocio específicas del contexto peruano.
+    \item \textbf{Enfoque en PREVENCIÓN de errores.} Nuestra propuesta de valor principal es ``no te descalifiques''.
+\end{itemize}
+
+% ============================================================
+% SECCIÓN 7: MÉTRICAS DE ÉXITO POST-MVP
+% ============================================================
+\section{Métricas de Éxito Post-MVP}
+
+\begin{longtable}{C{3.5cm}C{2.5cm}R{7.5cm}}
+\toprule
+\textbf{Métrica} & \textbf{Target 6 meses} & \textbf{Por qué es importante} \\
+\midrule
+\endhead
+Proveedores activos & 500+ & Valida tracción y adopción del producto \\
+\midrule
+Procedimientos procesados & 1,000+ & Valida uso real de la plataforma \\
+\midrule
+Tasa de descalificación evitada & 15\%+ & Nuestra métrica de impacto principal \\
+\midrule
+Precisión del motor & $\geq$ 90\% & Confiabilidad del sistema \\
+\midrule
+Tiempo ahorrado por propuesta & 20h+ & Propuesta de valor cuantificable \\
+\midrule
+MRR (Monthly Recurring Revenue) & \$10,000+ & Sostenibilidad del negocio \\
+\midrule
+Churn rate & $<$ 5\% mensual & Retención y satisfacción \\
+\bottomrule
+\end{longtable}
+\captionof{table}{Métricas de éxito para la fase post-MVP}
+
+% ============================================================
+% CIERRE
+% ============================================================
+\newpage
+\section*{Control de Cambios}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{llll}
+\toprule
+\textbf{Versión} & \textbf{Fecha} & \textbf{Cambio} & \textbf{Autor} \\
+\midrule
+1.0 & Junio 2026 & Creación inicial del documento & Equipo PM \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\end{document}

@@ -1,0 +1,8 @@
+# Environment variables (API keys, tokens)
+.env
+
+# LaTeX root-level logs
+*.log
+
+# Label IDs (internal)
+label-ids.json

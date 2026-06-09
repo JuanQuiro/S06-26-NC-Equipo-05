@@ -1,0 +1,719 @@
+% ============================================================
+% DOCUMENTO 2: FLUJOS DE PROCESO Y REGLAS DE NEGOCIO
+% Plataforma de Automatización para Procesos de Selección - GovTech
+% ============================================================
+\documentclass[12pt,a4paper]{article}
+\usepackage{00-estilo-govtech}
+
+% ---- Estilos de flowchart ----
+\tikzset{
+    startstop/.style={
+        rectangle, rounded corners=3pt, minimum width=3cm, minimum height=1cm,
+        align=center, draw=gov-text!60, fill=gov-success!10, font=\small,
+        text=gov-text,
+        drop shadow={shadow xshift=0.5pt, shadow yshift=-0.5pt, opacity=0.3}
+    },
+    io/.style={
+        trapezium, trapezium left angle=70, trapezium right angle=110,
+        minimum width=2.8cm, minimum height=0.8cm, align=center,
+        draw=gov-secondary!60, fill=gov-secondary!5, font=\small,
+        text=gov-text,
+        drop shadow={shadow xshift=0.5pt, shadow yshift=-0.5pt, opacity=0.3}
+    },
+    label/.style={font=\footnotesize, text=gov-muted, align=left},
+    reject/.style={
+        startstop, fill=gov-danger!10, draw=gov-danger!70, text=gov-danger,
+        drop shadow={shadow xshift=0.5pt, shadow yshift=-0.5pt, opacity=0.3}
+    }
+}
+
+\begin{document}
+
+\makegovcover{Flujos y Reglas de Negocio}{Motor de Reglas y Matrices de Decisión}{02}{1.0}
+
+\tableofcontents
+\newpage
+
+% ============================================================
+% SECCIÓN 1: PROCESO GENERAL DE SELECCIÓN
+% ============================================================
+\clearpage
+\section{Proceso General de Selección (Ley 32069)}
+
+\subsection{Visión General del Macroproceso}
+
+\vspace*{\fill}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    flow-io, flow-process, flow-decision, flow-terminal, flow-alt,
+    flow-arrow, flow-arrow-alt, flow-label
+]
+
+% === CADENA PRINCIPAL ===
+\node[flow-terminal] (n1) at (0, 0)    {Convocatoria\\Pública};
+\node[flow-process] (n2) at (0, -2.8)   {Registro de\\Participantes};
+\node[flow-process] (n3) at (0, -5.6)   {Absolución de\\Consultas};
+\node[flow-process] (n4) at (0, -8.4)   {Integración de\\Bases};
+\node[flow-process] (n5) at (0, -11.2)  {Presentación de\\Propuestas};
+\node[flow-process] (n6) at (0, -14)    {Evaluación de\\Propuestas};
+\node[flow-decision] (n7) at (0, -16.8) {¿Califica?};
+\node[flow-process] (n8) at (0, -19.6)  {Otorgamiento de\\Buena Pro};
+\node[flow-terminal] (n9) at (0, -22.4) {Suscripción del\\Contrato};
+
+% === RAMA LATERAL ===
+\node[flow-alt] (desc) at (6.5, -16.8) {Descalificación};
+
+% === CUADRO DE PLAZOS ===
+\node[flow-label, align=left, text width=5cm, fill=gov-lightbg, rounded corners=3pt, inner sep=6pt,
+      draw=gov-muted!30] (plazos) at (7.5, -8.4) {
+    \textbf{Plazos típicos:}\\[0.2cm]
+    Convocatoria $\rightarrow$ Consultas: 5--10 d hábiles\\[0.1cm]
+    Absolución: 3--5 días hábiles\\[0.1cm]
+    Presentación: 10--30 días hábiles\\[0.1cm]
+    Evaluación: 5--15 días hábiles\\[0.1cm]
+    Buena Pro $\rightarrow$ Contrato: 5--10 días hábiles
+};
+
+% === FLECHAS CADENA PRINCIPAL ===
+\draw[flow-arrow] (n1) -- (n2);
+\draw[flow-arrow] (n2) -- (n3);
+\draw[flow-arrow] (n3) -- (n4);
+\draw[flow-arrow] (n4) -- (n5);
+\draw[flow-arrow] (n5) -- (n6);
+\draw[flow-arrow] (n6) -- (n7);
+\draw[flow-arrow] (n7) -- node[flow-label, right] {Sí} (n8);
+\draw[flow-arrow] (n8) -- (n9);
+
+% === FLECHA DESCALIFICACIÓN ===
+\draw[flow-arrow-alt] (n7.east) -- ++(1.5,0) |- node[flow-label, pos=0.25] {No} (desc.west);
+
+% === FLECHA PLAZOS ===
+\draw[flow-arrow, dashed] (n5.east) -- ++(1.5,0) |- (plazos.west);
+
+\end{tikzpicture}
+\caption{Macroproceso de selección según Ley 32069}
+\end{figure}
+\vspace*{\fill}
+
+\subsection{Detalle por Etapa}
+
+\begin{longtable}{cp{4cm}p{7cm}}
+\toprule
+\textbf{Etapa} & \textbf{Responsable} & \textbf{Actividades Clave} \\
+\midrule
+\endhead
+1. Convocatoria & Entidad & Publicación en SEACE del procedimiento, bases, TDR, anexos y cronograma. \\
+\midrule
+2. Registro & Proveedor & Inscripción en el procedimiento. Descarga de bases. \\
+\midrule
+3. Consultas & Proveedor $\rightarrow$ Entidad & Formulación de preguntas sobre las bases. La entidad absuelve y genera las bases integradas. \\
+\midrule
+4. Presentación & Proveedor & Entrega de propuesta técnica y económica (física y/o digital) más documentación de respaldo. \\
+\midrule
+5. Evaluación & Comité de Selección & Apertura de sobres. Verificación de requisitos. Evaluación técnica y económica. \\
+\midrule
+6. Otorgamiento & Comité de Selección & Buena Pro al postulante con mejor puntaje. Publicación en SEACE. \\
+\midrule
+7. Contrato & Entidad $\leftrightarrow$ Proveedor & Perfeccionamiento del contrato. Presentación de garantías. \\
+\bottomrule
+\end{longtable}
+\captionof{table}{Detalle de etapas del proceso de selección}
+
+% ============================================================
+% SECCIÓN 2: FLUJO MÓDULO PREPARACIÓN
+% ============================================================
+\clearpage
+\section{Flujo del Módulo de Preparación (Postulante)}
+
+\subsection{Diagrama de Flujo Detallado}
+
+\vspace*{\fill}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    flow-io, flow-process, flow-decision, flow-terminal, flow-alt,
+    flow-arrow, flow-arrow-alt, flow-label
+]
+
+% === CADENA PRINCIPAL (vertical) ===
+\node[flow-io] (n1) at (0, 0)       {Cargar Bases\\del Procedimiento};
+\node[flow-process] (n2) at (0, -2.8)  {Parseo Inteligente\\de Bases};
+\node[flow-decision] (n3) at (0, -5.6) {¿Parseo\\exitoso?};
+\node[flow-process] (n4) at (0, -8.4)  {Extraer:\\Requisitos, Factores,\\Cronograma, Anexos};
+\node[flow-io] (n5) at (0, -11.2)     {Perfil del Proveedor\\(RUC, Experiencia,\\Capacidad Financiera)};
+\node[flow-process] (n6) at (0, -14)   {Mapear Documentación\\Contra Requisitos};
+\node[flow-decision] (n7) at (0, -16.8) {¿Hay Gaps\\de Documentación?};
+\node[flow-process] (n8) at (0, -19.6) {Armar Propuesta\\Técnica Estructurada};
+\node[flow-process] (n9) at (0, -22.4) {Generar Propuesta\\Económica\\+ Garantías};
+\node[flow-decision] (n10) at (0, -25.2) {Checklist Final\\¿Todo completo?};
+\node[flow-terminal] (n11) at (0, -28)  {Propuesta Lista\\para Presentar};
+
+% === RAMAS LATERALES (derecha) ===
+\node[flow-process] (b1) at (7, -5.6)   {Carga Asistida\\Manual};
+\node[flow-process] (b2) at (7, -16.8)  {Generar Alerta\\de Documentación\\Faltante};
+\node[flow-process] (b3) at (7, -25.2)  {Corregir\\Observaciones};
+
+% === FLECHAS CADENA PRINCIPAL ===
+\draw[flow-arrow] (n1) -- (n2);
+\draw[flow-arrow] (n2) -- (n3);
+\draw[flow-arrow] (n3) -- node[flow-label, right] {Sí} (n4);
+\draw[flow-arrow] (n4) -- (n5);
+\draw[flow-arrow] (n5) -- (n6);
+\draw[flow-arrow] (n6) -- (n7);
+\draw[flow-arrow] (n7) -- node[flow-label, right] {No} (n8);
+\draw[flow-arrow] (n8) -- (n9);
+\draw[flow-arrow] (n9) -- (n10);
+\draw[flow-arrow] (n10) -- node[flow-label, right] {Sí} (n11);
+
+% === FLECHAS RAMAS LATERALES ===
+\draw[flow-arrow-alt] (n3.east) -- ++(1.5,0) |- node[flow-label, pos=0.25] {No} (b1.west);
+\draw[flow-arrow] (b1.west) -- ++(-1,0) |- (n4.east);
+\draw[flow-arrow-alt] (n7.east) -- ++(1.5,0) |- node[flow-label, pos=0.25] {Sí} (b2.west);
+\draw[flow-arrow] (b2.west) -- ++(-1,0) |- (n6.west);
+\draw[flow-arrow-alt] (n10.east) -- ++(1.5,0) |- node[flow-label, pos=0.25] {No} (b3.west);
+\draw[flow-arrow] (b3.west) -- ++(-1,0) |- (n8.west);
+
+\end{tikzpicture}
+\caption{Flujo detallado del Módulo de Preparación}
+\end{figure}
+\vspace*{\fill}
+
+\subsection{Descripción de Cada Paso}
+
+\subsubsection{Paso 1: Carga y Parseo de Bases}
+\begin{itemize}
+    \item \textbf{Input:} PDF de las bases del procedimiento (descargado de SEACE).
+    \item \textbf{Proceso:} El sistema utiliza un extractor de documentos inteligente que identifica:
+    \begin{itemize}
+        \item Objeto de la convocatoria y tipo de procedimiento.
+        \item Requisitos de calificación (técnica, legal, económica).
+        \item Factores de evaluación y ponderación.
+        \item Cronograma y fechas clave.
+        \item Anexos obligatorios y formatos requeridos.
+    \end{itemize}
+    \item \textbf{Si el parseo falla:} Se activa el modo de carga asistida donde el usuario completa los campos manualmente con ayuda de plantillas.
+\end{itemize}
+
+\subsubsection{Paso 2: Perfil del Proveedor}
+\begin{itemize}
+    \item Se carga la información del postulante: RUC, razón social, datos de representación legal.
+    \item Se importa la experiencia previa en contrataciones similares.
+    \item Se registra la capacidad financiera (estados financieros, líneas de crédito).
+    \item Se listan certificaciones y personal clave disponible.
+\end{itemize}
+
+\subsubsection{Paso 3: Mapeo Documentación vs. Requisitos}
+\begin{itemize}
+    \item El motor cruza cada documento del perfil contra cada requisito identificado en las bases.
+    \item Se genera un \textbf{mapa de cobertura} que muestra en verde (cubre), amarillo (requiere mejora), rojo (falta).
+    \item Se identifican automáticamente los gaps documentales y se generan alertas.
+\end{itemize}
+
+\subsubsection{Paso 4: Armado de Propuestas}
+\begin{itemize}
+    \item \textbf{Propuesta Técnica:} Se estructura según el formato de las bases (portada, declaración jurada, experiencia, metodología, personal, equipamiento, anexos).
+    \item \textbf{Propuesta Económica:} Se genera con cálculos automáticos de precio total, unitarios, IGV, garantías y fórmula de reajuste.
+    \item \textbf{Checklist Final:} Verificación de que toda la documentación obligatoria está completa antes de la presentación.
+\end{itemize}
+
+% ============================================================
+% SECCIÓN 3: FLUJO MÓDULO REVISIÓN
+% ============================================================
+\clearpage
+\section{Flujo del Módulo de Revisión (Entidad/Evaluador)}
+
+\subsection{Diagrama de Flujo Detallado}
+
+\vspace*{\fill}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    flow-io, flow-process, flow-decision, flow-terminal, flow-alt,
+    flow-arrow, flow-arrow-alt, flow-label
+]
+
+% === CADENA PRINCIPAL ===
+\node[flow-io] (n1) at (0, 0)       {Cargar Propuesta\\del Postulante};
+\node[flow-process] (n2) at (0, -2.8)  {Normalizar\\Propuesta};
+\node[flow-process] (n3) at (0, -5.6)  {Cargar Bases\\y TDR originales};
+\node[flow-process] (n4) at (0, -8.4)  {\textbf{Motor de Reglas:}\\[0.1cm] Evaluación Automática};
+\node[flow-decision] (n5) at (0, -11.2) {Reglas de\\Calificación\\¿Cumple?};
+\node[flow-decision] (n6) at (0, -14)   {Reglas de\\Evaluación\\Puntaje obtenido};
+\node[flow-decision] (n7) at (0, -16.8) {Reglas de\\Descalificación\\¿Alertas?};
+\node[flow-process] (n8) at (0, -19.6) {Generar Matriz\\Comparativa\\Entre Postulantes};
+\node[flow-terminal] (n9) at (0, -22.4) {Informe de\\Evaluación Final};
+
+% === RAMA DESCALIFICACIÓN ===
+\node[flow-alt] (desc) at (7, -11.2) {Descalificación\\(Eliminatoria)};
+
+% === FLECHAS CADENA PRINCIPAL ===
+\draw[flow-arrow] (n1) -- (n2);
+\draw[flow-arrow] (n2) -- (n3);
+\draw[flow-arrow] (n3) -- (n4);
+\draw[flow-arrow] (n4) -- (n5);
+\draw[flow-arrow] (n5) -- node[flow-label, right] {Sí} (n6);
+\draw[flow-arrow] (n6) -- (n7);
+\draw[flow-arrow] (n7) -- node[flow-label, right] {Sin alertas} (n8);
+\draw[flow-arrow] (n8) -- (n9);
+
+% === FLECHAS DESCALIFICACIÓN ===
+\draw[flow-arrow-alt] (n5.east) -- ++(1.5,0) |- node[flow-label, pos=0.25] {No} (desc.west);
+\draw[flow-arrow-alt] (n7.east) -- ++(1.5,0) node[right, font=\tiny, text=gov-danger] {Alertas graves: Descalificación} |- (desc.east);
+
+\end{tikzpicture}
+\caption{Flujo detallado del Módulo de Revisión}
+\end{figure}
+\vspace*{\fill}
+
+\subsection{Proceso de Evaluación}
+
+\subsubsection{1. Normalización de Propuesta}
+La propuesta recibida (generalmente en PDF) se normaliza a un formato estructurado:
+\begin{itemize}
+    \item Extracción de texto con OCR si es necesario.
+    \item Identificación de secciones (técnica, económica, legal).
+    \item Extracción de valores clave (precios, plazos, garantías).
+    \item Validación de integridad documental.
+\end{itemize}
+
+\subsubsection{2. Ejecución del Motor de Reglas}
+El motor ejecuta las reglas en el siguiente orden:
+
+\begin{enumerate}
+    \item \textbf{Reglas de Calificación (Eliminatorias):} Verifica el cumplimiento de todos los requisitos obligatorios. Si alguno falla $\rightarrow$ descalificación.
+    \item \textbf{Reglas de Evaluación (Puntaje):} Calcula el puntaje técnico y económico según los factores definidos en las bases.
+    \item \textbf{Reglas de Descalificación (Alertas):} Identifica inconsistencias, riesgos o incumplimientos y genera alertas clasificadas por severidad.
+\end{enumerate}
+
+\subsubsection{3. Matriz Comparativa}
+Se genera una tabla comparativa con todos los postulantes evaluados:
+
+\begin{longtable}{lC{2.5cm}C{2.5cm}C{2.5cm}c}
+\toprule
+\textbf{Criterio} & \textbf{Postulante A} & \textbf{Postulante B} & \textbf{Postulante C} & \textbf{Peso} \\
+\midrule
+\endhead
+Precio Ofertado & S/ 1'200,000 & S/ 1'150,000 & S/ 1'300,000 & 40\% \\
+\midrule
+Experiencia (años) & 8 & 5 & 12 & 20\% \\
+\midrule
+Personal Clave & Puntaje: 85 & Puntaje: 70 & Puntaje: 90 & 15\% \\
+\midrule
+Metodología & Puntaje: 80 & Puntaje: 75 & Puntaje: 85 & 15\% \\
+\midrule
+Equipamiento & Completo & Parcial & Completo & 10\% \\
+\midrule
+\textbf{Puntaje Total} & \textbf{85.5} & \textbf{74.0} & \textbf{90.5} & \textbf{100\%} \\
+\midrule
+Alertas & Ninguna & Documentación\newline incompleta & Garantía\newline insuficiente & \\
+\bottomrule
+\end{longtable}
+\captionof{table}{Ejemplo de matriz comparativa generada por el sistema}
+
+% ============================================================
+% SECCIÓN 4: MOTOR DE REGLAS - DETALLE
+% ============================================================
+\section{Motor de Reglas: Detalle Técnico-Normativo}
+
+\subsection{Estructura de una Regla}
+
+Cada regla en el motor se define con la siguiente estructura:
+
+\vspace{0.3cm}
+
+\begin{longtable}{>{\ttfamily\bfseries\small}p{3.2cm} >{\ttfamily\small}p{2.8cm} p{7.5cm}}
+\toprule
+\textnormal{\textbf{Campo}} & \textnormal{\textbf{Tipo}} & \textnormal{\textbf{Descripción}} \\
+\midrule
+\endhead
+id          & string               & Código único de la regla (ej. \texttt{CAL-LEG-001}) \\
+\midrule
+tipo        & enum                 & ADMISION $\mid$ CALIFICACION $\mid$ EVALUACION\_TECNICA $\mid$ EVALUACION\_ECONOMICA \\
+\midrule
+nombre      & string               & Nombre descriptivo de la regla \\
+\midrule
+normativa   & \{objeto\}           & Fundamento legal: \texttt{ley}, \texttt{articulo}, \texttt{reglamento} \\
+\midrule
+condicion   & Expression           & Expresión lógica evaluable que determina cuándo aplica la regla \\
+\midrule
+accion      & Action               & Acción a tomar cuando se cumple la condición \\
+\midrule
+peso        & number (0--100)      & Peso de la regla en la evaluación final \\
+\midrule
+critico     & boolean              & \texttt{true} = eliminatoria (si falla, descalifica automáticamente) \\
+\midrule
+vigencia\_desde & date            & Fecha de inicio de vigencia de la regla \\
+\midrule
+vigencia\_hasta & date            & Fecha de fin de vigencia de la regla \\
+\bottomrule
+\end{longtable}
+
+\vspace{0.3cm}
+
+\textbf{Ejemplo de regla:}
+
+\begin{center}
+\begin{tikzpicture}[
+    example/.style={rectangle, rounded corners=4pt, draw=gov-primary!50, fill=gov-lightbg,
+                    font=\scriptsize\ttfamily, inner sep=6pt, align=left,
+                    text width=12cm, text=gov-text,
+                    drop shadow={shadow xshift=0.4pt, shadow yshift=-0.4pt, opacity=0.2}}
+]
+\node[example] {\begin{minipage}{11.5cm}
+\textcolor{gov-primary}{\textbf{Regla}} \{
+\par
+\hspace{0.3cm}id: \textcolor{gov-secondary}{\char34 CAL-LEG-001\char34}
+\par
+\hspace{0.3cm}tipo: \textcolor{gov-secondary}{CALIFICACION}
+\par
+\hspace{0.3cm}nombre: \textcolor{gov-secondary}{\char34 RUC Activo\char34}
+\par
+\hspace{0.3cm}normativa: \{ ley: \textcolor{gov-secondary}{\char34 Ley 32069\char34}, articulo: \textcolor{gov-secondary}{\char34 Art. 72.1\char34} \}
+\par
+\hspace{0.3cm}condicion: \textcolor{gov-accent}{ruc.estado == \char34 ACTIVO\char34 \&\& ruc.habido == true}
+\par
+\hspace{0.3cm}accion: \textcolor{gov-success}{APROBAR\_ADMICION}
+\par
+\hspace{0.3cm}peso: \textcolor{gov-text}{0}
+\par
+\hspace{0.3cm}critico: \textcolor{gov-danger}{true}
+\par
+\hspace{0.3cm}vigencia\_desde: \textcolor{gov-secondary}{\char34 2025-01-01\char34}
+\par
+\}
+\end{minipage}};
+\end{tikzpicture}
+\end{center}
+
+\vspace{0.3cm}
+
+\captionof{table}{Estructura de una regla del motor de inferencia}
+
+\subsection{Catálogo de Reglas}
+
+\subsubsection{Reglas de Admisión y Calificación (Eliminatorias)}
+
+\textit{Nota: La ley distingue 2 subetapas: admisión (verificación de docs mínimos, Art. 71) y calificación (capacidad del postor, Art. 72). En nuestro motor, las reglas eliminatorias cubren ambas.}
+
+\begin{longtable}{C{2.5cm}R{3.5cm}R{5cm}R{2.8cm}}
+\toprule
+\textbf{Código} & \textbf{Nombre} & \textbf{Condición} & \textbf{Fundamento} \\
+\midrule
+\endhead
+CAL-LEG-001 & RUC Activo & Verificar que el RUC del postulante esté activo y habido en SUNAT & DS 009-2025-EF, Art. 72.1 \\
+\midrule
+CAL-LEG-002 & Representación Legal & Verificar vigencia de poderes del representante legal & Ley 32069, Art. 30 \\
+\midrule
+CAL-LEG-003 & No Inhabilitado & Postulante no figura en el Registro de Inhabilitados & Ley 32069, Art. 30 \& Art. 22.2 Reglamento \\
+\midrule
+CAL-TEC-001 & Experiencia Mínima & Acreditar al menos 2 contratos similares en los últimos 5 años & Bases del proceso \\
+\midrule
+CAL-TEC-002 & Personal Clave & Presentar CV y certificaciones del personal propuesto & Bases del proceso \\
+\midrule
+CAL-FIN-001 & Capacidad Financiera & Índice de liquidez $\geq$ 1.5 y endeudamiento $\leq$ 0.6 & Bases del proceso \\
+\midrule
+CAL-FIN-002 & Facturación Mínima & Facturación promedio anual $\geq$ 50\% del monto de la convocatoria & Bases del proceso \\
+\bottomrule
+\end{longtable}
+\captionof{table}{Catálogo de reglas de calificación (eliminatorias)}
+
+\subsubsection{Reglas de Evaluación Técnica (Puntaje)}
+
+\textit{Nota: La ley separa evaluación técnica (factores de calidad, Art. 73, 75.1) de evaluación económica (precio, Art. 74, 75.1 y rango Art. 133). El puntaje máximo total es 100 pts y la oferta económica no puede superar los 40 pts.}
+
+\begin{longtable}{C{2.5cm}R{4cm}C{1.5cm}R{5.5cm}}
+\toprule
+\textbf{Código} & \textbf{Nombre} & \textbf{Peso Típico} & \textbf{Fórmula / Criterio} \\
+\midrule
+\endhead
+EVAL-EXP-001 & Experiencia del Postulante & 15\% & Puntaje lineal: 1 punto por cada S/ 100,000 en contratos similares (máx. 100 pts) \\
+\midrule
+EVAL-EXP-002 & Experiencia del Personal & 10\% & Puntaje promedio del equipo: años de experiencia, certificaciones, proyectos \\
+\midrule
+EVAL-MET-001 & Metodología Propuesta & 15\% & Evaluación cualitativa con matriz de criterios: claridad, coherencia, innovación, factibilidad \\
+\midrule
+EVAL-EQP-001 & Equipamiento e Infraestructura & 10\% & Disponibilidad de equipos (propios vs. alquilados), software, laboratorios \\
+\midrule
+EVAL-MEJ-001 & Mejoras y Valor Agregado & 5\% & Beneficios adicionales no obligatorios (plazos, coberturas, etc.) \\
+\midrule
+EVAL-CAL-001 & Calidad de la Propuesta & 5\% & Claridad de redacción, estructura, presentación, cumplimiento de formato \\
+\bottomrule
+\end{longtable}
+\captionof{table}{Catálogo de reglas de evaluación técnica (puntaje) -- Art. 75.1}
+
+\subsubsection{Reglas de Evaluación Económica (Puntaje)}
+
+\begin{longtable}{C{2.5cm}R{3.5cm}C{1.5cm}R{5.5cm}}
+\toprule
+\textbf{Código} & \textbf{Nombre} & \textbf{Peso Máx.} & \textbf{Fórmula / Criterio} \\
+\midrule
+\endhead
+EVAL-PRE-001 & Precio Ofertado & 40 pts & $PTP = C_1 \times P_t + C_2 \times P_e$ (Art. 75.1). Tope legal: oferta económica $\leq$ 40 pts \\
+\midrule
+DES-NOR-002 & Rango de Precio & Automática & Descalificación automática si precio ofertado < 95\% o > 110\% de la cuantía (Art. 133) \\
+\bottomrule
+\end{longtable}
+\captionof{table}{Catálogo de reglas de evaluación económica -- Art. 74, 75.1 y 133}
+
+\subsubsection{Reglas Transversales (Alertas)}
+
+\textit{Nota: Estas reglas se aplican en distintas subetapas del proceso. Las reglas de documentación (DES-FOR-*) corresponden a la admisión (Art. 71), las de conflicto de interés (DES-NOR-003) a calificación (Art. 30), y las de puntaje mínimo (DES-TEC-001) a evaluación técnica.}
+
+\begin{longtable}{C{2.5cm}R{4.5cm}C{1.5cm}R{5cm}}
+\toprule
+\textbf{Código} & \textbf{Nombre} & \textbf{Severidad} & \textbf{Subetapa} \\
+\midrule
+\endhead
+DES-FOR-001 & Documentación Incompleta & Alta & Admisión (Art. 71) \\
+\midrule
+DES-FOR-002 & Firmas Faltantes & Alta & Admisión (Art. 71) \\
+\midrule
+DES-FOR-003 & Fuera de Plazo & Alta & Admisión (Art. 71) \\
+\midrule
+DES-NOR-001 & Incumplimiento TDR & Alta & Admisión (Art. 71) \\
+\midrule
+DES-NOR-003 & Conflicto de Interés & Alta & Calificación (Art. 30 Ley) \\
+\midrule
+DES-TEC-001 & Puntaje Mínimo No Alcanzado & Alta & Evaluación Técnica (Art. 75.1) \\
+\midrule
+DES-TEC-002 & Inconsistencia Documental & Media & Transversal \\
+\bottomrule
+\end{longtable}
+\captionof{table}{Catálogo de reglas transversales mapeadas a subetapas}
+
+\clearpage
+\subsection{Ciclo de Vida de las Reglas}
+
+\vspace*{\fill}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    node distance=1.5cm,
+    phase/.style={rectangle, rounded corners=3pt, minimum width=3cm, minimum height=0.8cm,
+                  align=center, font=\small\bfseries, text=gov-text,
+                  drop shadow={shadow xshift=0.5pt, shadow yshift=-0.5pt, opacity=0.3}},
+    arr/.style={->, >=stealth, thick, color=gov-muted!70, shorten <=2pt, shorten >=2pt}
+]
+
+\node[phase, fill=gov-lightbg, draw=gov-text!60] (creacion) {Creación\\de Regla};
+\node[phase, fill=gov-warning!8, draw=gov-warning!70, right=2.5cm of creacion] (revision) {Revisión\\Normativa};
+\node[phase, fill=gov-primary!8, draw=gov-primary!60, right=2.5cm of revision] (pruebas) {Pruebas\\con Históricos};
+\node[phase, fill=gov-success!10, draw=gov-success!80, below=1cm of pruebas] (activa) {Regla\\Activa};
+\node[phase, fill=gov-lightbg, draw=gov-text!60, below=1cm of revision] (rechazada) {Regla\\Rechazada};
+\node[phase, fill=gov-danger!10, draw=gov-danger!80, below=1cm of creacion] (obsoleta) {Regla\\Obsoleta};
+
+\draw[arr] (creacion) -- (revision);
+\draw[arr] (revision) -- (pruebas);
+\draw[arr] (pruebas) -- (activa);
+\draw[arr] (revision) -- (rechazada);
+\draw[arr, dashed] (activa) -- node[right, font=\scriptsize] {Cambio normativo} (obsoleta);
+\draw[arr, dashed] (rechazada.east) -- ++(0.5,0) |- (creacion.east);
+
+\end{tikzpicture}
+\caption{Ciclo de vida de las reglas del motor}
+\end{figure}
+\vspace*{\fill}
+
+% ============================================================
+% SECCIÓN 5: CASOS DE USO DETALLADOS
+% ============================================================
+\section{Casos de Uso Detallados}
+
+\subsection{CU-01: Armado de Propuesta Técnica}
+
+\begin{itemize}
+    \item \textbf{Actores:} Postulante
+    \item \textbf{Precondición:} Postulante registrado, bases cargadas y parseadas
+    \item \textbf{Flujo Principal:}
+    \begin{enumerate}
+        \item Postulante selecciona ``Armar Propuesta Técnica''.
+        \item Sistema muestra plantilla estructurada según las bases.
+        \item Postulante completa cada sección (metodología, personal, equipamiento).
+        \item Sistema sugiere contenido basado en el perfil del proveedor.
+        \item Postulante revisa y confirma cada sección.
+        \item Sistema genera el documento final en formato compatible con SEACE.
+    \end{enumerate}
+    \item \textbf{Postcondición:} Propuesta técnica generada y almacenada.
+    \item \textbf{Reglas aplicables:} CAL-TEC-001, CAL-TEC-002, EVAL-MET-001, EVAL-EXP-001, EVAL-EXP-002
+\end{itemize}
+
+\subsection{CU-02: Evaluación de Propuesta}
+
+\begin{itemize}
+    \item \textbf{Actores:} Evaluador (Comité de Selección)
+    \item \textbf{Precondición:} Propuesta recibida y normalizada
+    \item \textbf{Flujo Principal:}
+    \begin{enumerate}
+        \item Evaluador carga la propuesta del postulante en el sistema.
+        \item Sistema ejecuta el motor de reglas automáticamente.
+        \item Sistema muestra el resultado: puntajes por criterio, alertas generadas, estado general.
+        \item Evaluador revisa cada alerta y puede confirmar, rechazar o modificar.
+        \item Evaluador añade observaciones manuales si es necesario.
+        \item Sistema genera el informe de evaluación final.
+    \end{enumerate}
+    \item \textbf{Flujo Alternativo:} Si el motor detecta una alerta de descalificación de severidad alta, el sistema solicita confirmación explícita del evaluador antes de proceder.
+    \item \textbf{Postcondición:} Evaluación registrada con trazabilidad completa.
+\end{itemize}
+
+\subsection{CU-03: Verificación de Checklist Pre-Presentación}
+
+\begin{itemize}
+    \item \textbf{Actores:} Postulante
+    \item \textbf{Precondición:} Propuesta armada pero no presentada
+    \item \textbf{Flujo Principal:}
+    \begin{enumerate}
+        \item Postulante solicita ``Checklist de Verificación''.
+        \item Sistema revisa la propuesta contra todos los requisitos de las bases.
+        \item Sistema genera un reporte verde/amarillo/rojo por cada requisito.
+        \item Si hay requisitos en rojo, el sistema bloquea la opción de ``Presentar''.
+        \item Postulante corrige las observaciones y solicita una nueva verificación.
+        \item Cuando todo está en verde, el sistema habilita la presentación.
+    \end{enumerate}
+    \item \textbf{Postcondición:} Propuesta verificada y lista para presentación oficial.
+\end{itemize}
+
+% ============================================================
+% SECCIÓN 6: INTEGRACIÓN CON SEACE
+% ============================================================
+\section{Integración con SEACE}
+
+\subsection{Interfaces de Integración}
+
+El SEACE (Sistema Electrónico de Contrataciones del Estado) es la plataforma oficial donde se publican todos los procedimientos de selección. La integración se realiza a través de los siguientes mecanismos:
+
+\begin{longtable}{C{3cm}R{4cm}R{6.5cm}}
+\toprule
+\textbf{Tipo} & \textbf{Mecanismo} & \textbf{Datos Intercambiados} \\
+\midrule
+\endhead
+Consulta de procesos & API REST / Scraping & Listado de convocatorias activas, detalles del procedimiento, bases asociadas \\
+\midrule
+Descarga de bases & API REST & PDF de bases, TDR, anexos, formatos obligatorios \\
+\midrule
+Publicación de resultados & Carga manual / API (futuro) & Resultados de evaluación, buena pro, observaciones \\
+\midrule
+Verificación de proveedor & Consulta web service & Estado del RUC, registro de inhabilitados, experiencia registrada \\
+\bottomrule
+\end{longtable}
+\captionof{table}{Mecanismos de integración con SEACE}
+
+\clearpage
+\subsection{Arquitectura de Integración}
+
+\vspace*{\fill}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    box/.style={rectangle, rounded corners=3pt, draw=gov-primary!60, minimum width=3.5cm,
+                minimum height=1.5cm, align=center, fill=gov-lightbg, font=\small,
+                text=gov-text,
+                drop shadow={shadow xshift=0.5pt, shadow yshift=-0.5pt, opacity=0.3}},
+    arrow/.style={<->, >=stealth, thick, color=gov-secondary}
+]
+
+\node[box] (seace) at (0,0) {SEACE\\Plataforma Oficial};
+\node[box, fill=gov-primary!8] (connector) at (5,0) {Conector\\SEACE};
+\node[box, fill=gov-secondary!20, draw=gov-secondary] (platform) at (10,0) {Plataforma\\GovTech};
+
+% Internals del connector
+\node[font=\tiny, text=gov-muted] at (5,0.7) {API REST};
+\node[font=\tiny, text=gov-muted] at (5,-0.7) {Web Scraper (fallback)};
+\node[font=\tiny, text=gov-muted] at (5,0) {Cache de procesos};
+
+\draw[arrow] (seace) -- (connector);
+\draw[arrow] (connector) -- (platform);
+
+\node[font=\footnotesize, text=gov-text, align=center] at (2.5,-2) {
+    \textbf{Protocolo:} HTTPS / TLS 1.3\\[0.1cm]
+    \textbf{Autenticación:} API Key + Certificado Digital\\[0.1cm]
+    \textbf{Frecuencia:} Sincronización cada 15 min\\[0.1cm]
+    \textbf{Formato:} JSON / XML
+};
+
+\end{tikzpicture}
+\caption{Arquitectura de integración con SEACE}
+\end{figure}
+\vspace*{\fill}
+
+% ============================================================
+% SECCIÓN 7: MATRIZ DE DECISIÓN
+% ============================================================
+\section{Matriz de Decisión del Motor}
+
+\subsection{Tabla de Decisión General}
+
+{\footnotesize\sloppy
+\begin{longtable}{R{2.5cm}p{1.9cm}p{1.25cm}R{3.6cm}C{2cm}}
+\toprule
+\textbf{Regla} & \textbf{Cumple} & \textbf{Peso} & \textbf{Acción} & \textbf{Severidad} \\
+\midrule
+\endhead
+CAL-LEG-001 (RUC) & Sí & -- & Continuar & -- \\
+ & No & -- & \color{alertred}{\textbf{DESCALIFICAR}} & Eliminatoria \\
+\midrule
+CAL-LEG-002 (Rep. Legal) & Sí & -- & Continuar & -- \\
+ & No & -- & \color{alertred}{\textbf{DESCALIFICAR}} & Eliminatoria \\
+\midrule
+CAL-LEG-003 (Inhabilitado) & Sí & -- & Continuar & -- \\
+ & No & -- & \color{alertred}{\textbf{DESCALIFICAR}} & Eliminatoria \\
+\midrule
+CAL-TEC-001 (Experiencia) & Sí & -- & Continuar & -- \\
+ & No & -- & \color{alertred}{\textbf{DESCALIFICAR}} & Eliminatoria \\
+\midrule
+CAL-FIN-001 (Liquidez) & Sí & -- & Continuar & -- \\
+ & No & -- & \color{alertred}{\textbf{DESCALIFICAR}} & Eliminatoria \\
+\midrule
+EVAL-PRE-001 (Precio) & -- & 40\% & $P_i = \frac{P_{min}}{P_i} \times 100 \times 0.40$ & Puntaje \\
+\midrule
+EVAL-EXP-001 (Experiencia) & -- & 15\% & Escala lineal vs. monto acumulado & Puntaje \\
+\midrule
+EVAL-MET-001 (Metodología) & -- & 15\% & Evaluación cualitativa estructurada & Puntaje \\
+\midrule
+DES-FOR-001 (Docs.) & Completo & -- & Continuar & -- \\
+ & Incompleto & -- & \textcolor{accentorange}{\textbf{ALERTA}} & Alta \\
+\midrule
+DES-NOR-002 (Rango Art. 133) & $95\% \leq$ Precio $\leq 110\%$ & -- & Continuar & -- \\
+ & Precio $<$ 95\% o $>$ 110\% & -- & \color{alertred}{\textbf{DESCALIFICAR}} & Eliminatoria \\
+\midrule
+DES-TEC-001 (Puntaje mínimo) & $\geq$ 80 pts & -- & Continuar & -- \\
+ & $<$ 80 pts & -- & \color{alertred}{\textbf{DESCALIFICAR}} & Alta \\
+\bottomrule
+\end{longtable}}
+\captionof{table}{Matriz de decisión completa del motor de reglas}
+
+\subsection{Lógica de Puntuación Final}
+
+El puntaje final de cada postulante se calcula como:
+
+$$Puntaje\_Total = \sum_{i=1}^{n} (Peso_i \times Puntaje\_Normalizado_i)$$
+
+Donde:
+
+\begin{itemize}
+    \item $Peso_i$ es el peso del factor $i$ (de 0 a 1, sumando 1).
+    \item $Puntaje\_Normalizado_i$ es el puntaje obtenido en el factor $i$, normalizado de 0 a 100.
+    \item Para el precio: $Puntaje\_Precio = \frac{P_{min}}{P_{propuesta}} \times 100$.
+    \item Para factores cualitativos: evaluación mediante rúbrica con criterios definidos.
+    \item Si alguna regla eliminatoria (CAL-*) no se cumple: $Puntaje\_Total = 0$ (descalificado).
+    \item Si $Puntaje\_Tecnico < 80$: $Puntaje\_Total = 0$ (descalificado por puntaje técnico insuficiente).
+\end{itemize}
+
+% ============================================================
+% CIERRE
+% ============================================================
+\newpage
+\section*{Control de Cambios}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{llll}
+\toprule
+\textbf{Versión} & \textbf{Fecha} & \textbf{Cambio} & \textbf{Autor} \\
+\midrule
+1.0 & Junio 2026 & Creación inicial del documento & Equipo PM \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\end{document}

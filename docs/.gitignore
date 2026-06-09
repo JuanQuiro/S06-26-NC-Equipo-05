@@ -1,0 +1,42 @@
+# Archivos auxiliares de LaTeX
+*.aux
+*.log
+*.out
+*.toc
+*.lof
+*.lot
+*.lol
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.bbl
+*.blg
+*.bcf
+*.run.xml
+*.idx
+*.ind
+*.ilg
+*.glg
+*.glo
+*.gls
+*.acn
+*.acr
+*.alg
+*.ist
+
+# Archivos de compilación
+*.dvi
+*.ps
+
+# No ignorar PDFs (queremos trackearlos) ni fuentes
+!*.pdf
+!*.tex
+!*.sty
+!*.cls
+!*.bib
+
+# Scripts de compilación
+!*.ps1
+
+# Gitignore
+!.gitignore

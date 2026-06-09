@@ -1,0 +1,730 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage{00-estilo-govtech}
+\usepackage{array}
+\usepackage{amssymb}
+
+\definecolor{bordergray}{RGB}{200, 200, 200}
+\definecolor{warnyellow}{RGB}{230, 180, 30}
+\newcolumntype{P}[1]{>{\RaggedRight\hspace{0pt}}p{#1}}
+
+\begin{document}
+
+\makegovcover{Flujo de Navegación}{Comportamiento del Sistema, Mockups y Escenarios}{08}{1.0}
+
+% ============================================================
+\clearpage
+\section{Visión General: El Viaje del Sistema}
+% ============================================================
+
+\vspace*{\fill}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[govscale,
+    node distance=1.2cm,
+    box/.style={
+        rectangle, rounded corners=3pt,
+        draw=gov-primary!60, fill=gov-lightbg,
+        minimum width=7cm, minimum height=0.7cm,
+        align=center, font=\small, text=gov-text,
+        drop shadow={shadow xshift=0.5pt, shadow yshift=-0.5pt, opacity=0.3}
+    },
+    role/.style={
+        rectangle, rounded corners=5pt,
+        draw=#1!70, fill=#1!15,
+        minimum width=3cm, minimum height=0.8cm,
+        align=center, font=\bfseries\small,
+        drop shadow={shadow xshift=0.5pt, shadow yshift=-0.5pt, opacity=0.3}
+    },
+]
+
+% Postor flow
+\node[role={gov-success}] (p-inicio) at (0,0) {Postor};
+\node[box, below=0.3 of p-inicio] (p1) {Registro vertical (RUC $\rightarrow$ SUNAT $\rightarrow$ RNP)};
+\node[box, below=0.3 of p1] (p2) {Explorar procedimientos abiertos};
+\node[box, below=0.3 of p2] (p3) {Postular + Cargar propuestas};
+\node[box, below=0.3 of p3] (p4) {Seguimiento de resultados};
+\draw[arrow] (p-inicio) -- (p1);
+\draw[arrow] (p1) -- (p2);
+\draw[arrow] (p2) -- (p3);
+\draw[arrow] (p3) -- (p4);
+\node[labelnode, right=0.5 of p4] {$\leftarrow$ Espera resultados};
+
+% Evaluador
+\node[role={gov-accent}] (e-inicio) at (10,0) {Evaluador};
+\node[box, below=0.3 of e-inicio] (e1) {Login Google + MFA (Auth0)};
+\node[box, below=0.3 of e1] (e2) {Ver procedimientos asignados};
+\node[box, below=0.3 of e2] (e3) {Evaluar propuestas técnicas};
+\node[box, below=0.3 of e3] (e4) {Justificar puntajes};
+\draw[arrow] (e-inicio) -- (e1);
+\draw[arrow] (e1) -- (e2);
+\draw[arrow] (e2) -- (e3);
+\draw[arrow] (e3) -- (e4);
+\node[labelnode, right=0.5 of e4] {$\leftarrow$ Fin de evaluación};
+
+% Admin
+\node[role={gov-primary}] (a-inicio) at (5, -5) {Admin};
+\node[box, below=0.3 of a-inicio] (a1) {Login Google + MFA (Auth0)};
+\node[box, below=0.3 of a1] (a2) {Panel de control general};
+\node[box, below=0.3 of a2] (a3) {Crear procedimiento + reglas};
+\node[box, below=0.3 of a3] (a4) {Asignar evaluadores};
+\node[box, below=0.3 of a4] (a5) {Auditar + monitorear};
+\draw[arrow] (a-inicio) -- (a1);
+\draw[arrow] (a1) -- (a2);
+\draw[arrow] (a2) -- (a3);
+\draw[arrow] (a3) -- (a4);
+\draw[arrow] (a4) -- (a5);
+
+% Separators
+\node[labelnode] at (5, -1.2) {\textcolor{gov-primary}{\large\textbar{}}};
+\node[labelnode] at (5, -3.5) {\textcolor{gov-primary}{\large\textbar{}}};
+
+\end{tikzpicture}
+\caption{Los tres viajes principales dentro del sistema}
+\end{figure}
+\vspace*{\fill}
+
+\newpage
+
+% ============================================================
+\section{Flujo Completo del Postor}
+% ============================================================
+
+\clearpage
+\subsection{1. Registro Vertical}
+
+\vspace*{\fill}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[govscale,
+    sbox/.style={
+        rectangle, rounded corners=3pt,
+        draw=gov-primary!60, fill=gov-lightbg,
+        minimum width=2.8cm, minimum height=0.7cm,
+        align=center, font=\footnotesize, text=gov-text,
+        drop shadow={shadow xshift=0.5pt, shadow yshift=-0.5pt, opacity=0.3}
+    },
+]
+
+\node[sbox] (r1) {Ingresa RUC};
+\node[decision, below=0.5 of r1] (d1) {11 dígitos?\\válido?};
+\node[sbox, below=0.5 of d1] (r2) {SUNAT: validar\\ACTIVO+HABIDO};
+\node[decision, below=0.5 of r2] (d2) {¿OK?};
+\node[sbox, below=0.5 of d2] (r3) {RNP: validar\\inscripción};
+\node[decision, below=0.5 of r3] (d3) {¿OK?};
+\node[sbox, below=0.5 of d3] (r4) {Email + teléfono};
+\node[sbox, below=0.5 of r4] (r5) {CUENTA CREADA};
+
+\node[sbox, right=1.5 of d1] (e1) {Corrige RUC};
+\node[sbox, right=1.5 of d2] (e2) {RUC no activo\\No puede registrarse};
+\node[sbox, right=1.5 of d3] (e3) {No inscrito\\Debe regularizar\\en OSCE};
+
+\draw[arrow] (r1) -- (d1);
+\draw[arrow] (d1) -- node[labelnode, right] {sí} (r2);
+\draw[arrow] (d1) -- node[labelnode, above] {no} (e1);
+\draw[arrow] (e1) |- (r1);
+\draw[arrow] (r2) -- (d2);
+\draw[arrow] (d2) -- node[labelnode, right] {sí} (r3);
+\draw[arrow] (d2) -- node[labelnode, above] {no} (e2);
+\draw[arrow] (r3) -- (d3);
+\draw[arrow] (d3) -- node[labelnode, right] {sí} (r4);
+\draw[arrow] (d3) -- node[labelnode, above] {no} (e3);
+\draw[arrow] (r4) -- (r5);
+
+\end{tikzpicture}
+\caption{Flujo de registro vertical del postor}
+\end{figure}
+\vspace*{\fill}
+
+\newpage
+
+\subsection{2. Dashboard Principal del Postor}
+
+Al entrar, el postor ve:
+
+\mockupstart{DASHBOARD -- POSTOR}
+\textcolor{primaryblue}{\textbf{Mis Postulaciones}} \hfill \textcolor{darkgray}{\small Último acceso: 08/06/2026 14:30}
+\vspace{3pt}
+
+{\color{lightgray}\hrule}\vspace{3pt}
+
+\statbox{Pendientes}{2} \hfill \statbox{En evaluación}{1} \hfill \statbox{Adjudicados}{0} \hfill \statbox{Perdidos}{1}
+
+\vspace{4pt}
+{\color{lightgray}\hrule}\vspace{4pt}
+
+\textcolor{primaryblue}{\textbf{Procedimientos Abiertos}} \hfill \textcolor{secondaryblue}{\small Ver todos $\rightarrow$}
+
+\vspace{3pt}
+
+\fcolorbox{bordergray}{white}{\parbox{\dimexpr\textwidth-12mm\relax}{
+\small
+\textbf{Servicio de Limpieza -- MINSA} \hfill \textcolor{successgreen}{\textbf{$\bullet$ ABIERTO}}\\
+\textcolor{darkgray}{Cierre: 15/07/2026 \hfill Precio ref: S/ 240,000}\\[2pt]
+\textcolor{secondaryblue}{[Postular]} \hfill \textcolor{darkgray}{Ver bases}
+}}\par\vspace{3pt}
+
+\fcolorbox{bordergray}{white}{\parbox{\dimexpr\textwidth-12mm\relax}{
+\small
+\textbf{Consultoría Legal -- MTC} \hfill \textcolor{accentorange}{\textbf{$\bullet$ PRÓXIMO}}\\
+\textcolor{darkgray}{Apertura: 01/08/2026 \hfill Precio ref: S/ 180,000}\\[2pt]
+\textcolor{darkgray}{No disponible aún}
+}}
+
+\vspace{4pt}
+{\color{lightgray}\hrule}\vspace{4pt}
+
+\textcolor{primaryblue}{\textbf{Mis Postulaciones Activas}}
+
+\vspace{3pt}
+
+\fcolorbox{bordergray}{white}{\parbox{\dimexpr\textwidth-12mm\relax}{
+\small
+\textbf{Limpieza MINSA} \hfill \textcolor{secondaryblue}{En evaluación técnica}\\
+\textcolor{darkgray}{Postulado: 10/06/2026 \hfill Propuesta: S/ 210,000}\\[2pt]
+\textcolor{successgreen}{\ok Admisión superada} \hfill \textcolor{accentorange}{\warn Calificación: 85/100}
+}}\par\vspace{3pt}
+
+\fcolorbox{bordergray}{white}{\parbox{\dimexpr\textwidth-12mm\relax}{
+\small
+\textbf{Consultoría MTC} \hfill \textcolor{accentorange}{En calificación}\\
+\textcolor{darkgray}{Postulado: 05/06/2026 \hfill Propuesta: S/ 170,000}\\[2pt]
+\textcolor{successgreen}{\ok Admisión superada}
+}}
+
+\mockupend
+
+\newpage
+
+\clearpage
+\subsection{3. Flujo de Postulación}
+
+\vspace*{\fill}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[govscale,
+    sbox/.style={
+        rectangle, rounded corners=3pt,
+        draw=gov-primary!60, fill=gov-lightbg,
+        minimum width=3cm, minimum height=0.7cm,
+        align=center, font=\footnotesize, text=gov-text,
+        drop shadow={shadow xshift=0.5pt, shadow yshift=-0.5pt, opacity=0.3}
+    },
+]
+
+\node[sbox] (s1) {Selecciona\\procedimiento};
+\node[sbox, right=0.8 of s1] (s2) {Descarga bases};
+\node[sbox, right=0.8 of s2] (s3) {Carga propuesta\\técnica};
+\node[sbox, right=0.8 of s3] (s4) {Ingresa\\propuesta económica};
+\node[sbox, right=0.8 of s4] (s5) {Confirma\\y envía};
+
+\node[labelnode, below=0.3 of s2] {PDF + anexos};
+\node[labelnode, below=0.3 of s3] {Docs, certificados};
+\node[labelnode, below=0.3 of s4] {Precio total};
+\node[labelnode, below=0.3 of s5] {No editable después};
+
+\draw[arrow] (s1) -- (s2);
+\draw[arrow] (s2) -- (s3);
+\draw[arrow] (s3) -- (s4);
+\draw[arrow] (s4) -- (s5);
+
+\end{tikzpicture}
+\caption{Flujo de postulación a un procedimiento}
+\end{figure}
+\vspace*{\fill}
+
+\subsection{4. Seguimiento de Resultados}
+
+Después de postular, el postor ve el estado avanzar automáticamente:
+
+\begin{longtable}{C{4cm}C{3.5cm}P{6cm}}
+\toprule
+\textbf{Etapa} & \textbf{Estado} & \textbf{Qué ve el postor} \\
+\midrule
+Admisión & \ok Superada / \bad No admitido & Documentos verificados contra bases \\
+Calificación & \textcolor{secondaryblue}{Nota: X/100} & Puntaje mínimo alcanzado o no \\
+Eval. Técnica & \ok Superada / \bad Eliminado & Puntaje técnico $\geq$ 80\\
+Eval. Económica & \textcolor{secondaryblue}{Puntaje: X/100} & Puntaje económico calculado\\
+Resultado final & \textcolor{successgreen}{Ganador} / Perdedor & Comparativa publicada\\
+\bottomrule
+\end{longtable}
+
+\textbf{Importante:} El postor \textbf{no puede} ver las propuestas de otros postores. Solo ve su propio puntaje y si ganó o perdió.
+
+\newpage
+
+% ============================================================
+\section{Flujo Completo del Evaluador}
+% ============================================================
+
+\subsection{1. Activación de Cuenta}
+
+El evaluador \textbf{no se registra}. Un admin lo crea:
+
+\begin{enumerate}
+    \item Admin crea evaluador: email + nombre + procedimientos asignados
+    \item Sistema envía email con link de activación
+    \item Evaluador hace click, vincula Google (Auth0)
+    \item MFA obligatorio
+    \item \ok Cuenta lista, redirige al dashboard
+\end{enumerate}
+
+\subsection{2. Dashboard del Evaluador}
+
+\mockupstart{DASHBOARD -- EVALUADOR}
+\textcolor{primaryblue}{\textbf{Mis Evaluaciones}} \hfill \textcolor{darkgray}{\small Pendientes: 2}
+
+\vspace{3pt}
+{\color{lightgray}\hrule}\vspace{4pt}
+
+\fcolorbox{bordergray}{white}{\parbox{\dimexpr\textwidth-12mm\relax}{
+\small
+\textbf{Servicio de Limpieza -- MINSA} \hfill \textcolor{accentorange}{\textbf{2 pendientes}}\\
+\textcolor{darkgray}{Procedimiento: SEL-2026-001 \hfill Fase: Evaluación técnica}\\[2pt]
+\textcolor{secondaryblue}{[Evaluar]} \hfill \textcolor{darkgray}{Ver postores asignados}
+}}\par\vspace{3pt}
+
+\fcolorbox{bordergray}{white}{\parbox{\dimexpr\textwidth-12mm\relax}{
+\small
+\textbf{Consultoría Legal -- MTC} \hfill \textcolor{successgreen}{\textbf{Completado}}\\
+\textcolor{darkgray}{Procedimiento: SEL-2026-002 \hfill Tus notas: 3/3 postores}\\[2pt]
+\textcolor{darkgray}{Cerrado}
+}}
+
+\vspace{4pt}
+{\color{lightgray}\hrule}\vspace{4pt}
+
+\textcolor{primaryblue}{\textbf{Postores asignados -- Limpieza MINSA}}
+
+\vspace{3pt}
+
+\begin{tabular}{p{3cm}p{2.3cm}p{2.5cm}p{1.7cm}}
+\textbf{Postor} & \textbf{RUC} & \textbf{Propuesta} & \textbf{Estado}\\
+\midrule
+Ajínomen del Perú S.A. & 20562574241 & PDF cargada & \textcolor{accentorange}{Pendiente}\\
+Ser\-vicios Generales EIRL & 20100070971 & PDF cargada & \textcolor{accentorange}{Pendiente}\\
+\end{tabular}
+
+\mockupend
+
+\clearpage
+\subsection{3. Flujo de Evaluación de Propuesta}
+
+\vspace*{\fill}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[govscale,
+    sbox/.style={
+        rectangle, rounded corners=3pt,
+        draw=gov-accent!70, fill=gov-accent!10,
+        minimum width=2.8cm, minimum height=0.7cm,
+        align=center, font=\footnotesize, text=gov-text,
+        drop shadow={shadow xshift=0.5pt, shadow yshift=-0.5pt, opacity=0.3}
+    },
+]
+
+\node[sbox] (e1) {Abre propuesta\\del postor};
+\node[sbox, right=0.6 of e1] (e2) {Lee criterios\\de evaluación};
+\node[sbox, right=0.6 of e2] (e3) {Asigna nota\\por criterio};
+\node[sbox, right=0.6 of e3] (e4) {Justifica\\cada nota};
+\node[sbox, right=0.6 of e4] (e5) {Guarda\\y siguiente};
+
+\draw[arrow] (e1) -- (e2);
+\draw[arrow] (e2) -- (e3);
+\draw[arrow] (e3) -- (e4);
+\draw[arrow] (e4) -- (e5);
+
+\end{tikzpicture}
+\caption{Flujo de evaluación de una propuesta}
+\end{figure}
+\vspace*{\fill}
+
+\textbf{Nota:} El evaluador solo ve las propuestas de los postores asignados a su procedimiento. No ve precios económicos si la configuración lo separa.
+
+\newpage
+
+% ============================================================
+\section{Flujo Completo del Admin}
+% ============================================================
+
+\subsection{1. Dashboard del Admin}
+
+\mockupstart{DASHBOARD -- ADMIN}
+\textcolor{primaryblue}{\textbf{Panel de Control}} \hfill \textcolor{darkgray}{\small Admin: Juan Quiroz}
+
+\vspace{3pt}
+{\color{lightgray}\hrule}\vspace{4pt}
+
+\statbox{Proce\-dimientos}{3 activos} \hfill \statbox{Postores}{12 registrados} \hfill \statbox{Evaluadores}{4} \hfill \statbox{En evaluación}{2 proc.}
+
+\vspace{4pt}
+{\color{lightgray}\hrule}\vspace{4pt}
+
+\textcolor{primaryblue}{\textbf{Acciones rápidas}} \hfill
+
+\vspace{3pt}
+
+\fcolorbox{secondaryblue!30}{secondaryblue!5}{\parbox{4cm}{\centering\small\textcolor{secondaryblue}{\textbf{+ Nuevo Procedimiento}}}}
+\hfill
+\fcolorbox{successgreen!30}{successgreen!5}{\parbox{3.5cm}{\centering\small\textcolor{successgreen}{\textbf{+ Nuevo Evaluador}}}}
+\hfill
+\fcolorbox{warnyellow!30}{warnyellow!5}{\parbox{3.5cm}{\centering\small\textcolor{warnyellow!80!black}{\textbf{Validar Postores}}}}
+
+\vspace{4pt}
+{\color{lightgray}\hrule}\vspace{4pt}
+
+\textcolor{primaryblue}{\textbf{Actividad reciente}}
+
+\vspace{3pt}
+
+\small
+\textcolor{successgreen}{\ok} Postor \texttt{20562574241} superó admisión -- Limpieza MINSA\\
+\textcolor{accentorange}{\warn} Evaluador \texttt{maria@example.com} tiene 2 propuestas pendientes\\
+\textcolor{alertred}{\bad} Postor \texttt{20100070971} descalificado en calificación -- Consultoría MTC
+
+\mockupend
+
+\clearpage
+\subsection{2. Creación de Procedimiento}
+
+\vspace*{\fill}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[govscale,
+    sbox/.style={
+        rectangle, rounded corners=3pt,
+        draw=gov-primary!70, fill=gov-primary!8,
+        minimum width=3cm, minimum height=0.7cm,
+        align=center, font=\footnotesize, text=gov-text,
+        drop shadow={shadow xshift=0.5pt, shadow yshift=-0.5pt, opacity=0.3}
+    },
+]
+
+\node[sbox] (a1) {Datos generales\\nombre, entidad, tipo};
+\node[sbox, right=0.6 of a1] (a2) {Tipo de\\contratación};
+\node[sbox, right=0.6 of a2] (a3) {Subetapas\\a aplicar};
+\node[sbox, right=0.6 of a3] (a4) {Configurar\\reglas de negocio};
+\node[sbox, right=0.6 of a4] (a5) {Asignar\\evaluadores};
+\node[sbox, right=0.6 of a5] (a6) {Publicar\\procedimiento};
+
+\draw[arrow] (a1) -- (a2);
+\draw[arrow] (a2) -- (a3);
+\draw[arrow] (a3) -- (a4);
+\draw[arrow] (a4) -- (a5);
+\draw[arrow] (a5) -- (a6);
+
+\node[labelnode, below=0.2 of a2] {Art. 133/134/135/136};
+\node[labelnode, below=0.2 of a4] {Pesos, f{\'o}rmulas, umbrales};
+
+\end{tikzpicture}
+\caption{Flujo de creación de un procedimiento de selección}
+\end{figure}
+\vspace*{\fill}
+
+\newpage
+
+\subsection{3. Configuración de Reglas de Negocio}
+
+\mockupstart{CONFIGURAR REGLAS -- Procedimiento SEL-2026-001}
+\textcolor{primaryblue}{\textbf{Servicio de Limpieza -- MINSA}} \hfill \textcolor{darkgray}{\small Tipo: Servicio (Art. 133)}
+
+\vspace{3pt}
+{\color{lightgray}\hrule}\vspace{4pt}
+
+\textcolor{secondaryblue}{\textbf{Reglas de Evaluación Técnica}} \hfill \textcolor{darkgray}{Puntaje mínimo: 80/100}
+
+\vspace{3pt}
+
+\begin{tabular}{p{3.5cm}p{1.5cm}p{1.5cm}p{4cm}}
+\textbf{Criterio} & \textbf{Peso} & \textbf{Activo} & \textbf{Fórmula}\\
+\midrule
+Experiencia del postor & 40\% & \ok Sí & (años\_exp / max\_años) $\times$ 100 $\times$ peso\\
+Personal propuesto & 30\% & \ok Sí & Evaluador asigna nota 0-100\\
+Metodología de trabajo & 30\% & \ok Sí & Evaluador asigna nota 0-100\\
+Equipamiento & 15\% & \bad No & ---\\
+Capacitación & 10\% & \bad No & ---\\
+\midrule
+\textbf{Total} & \textbf{100\%} & & \\
+\end{tabular}
+
+\vspace{4pt}
+{\color{lightgray}\hrule}\vspace{4pt}
+
+\textcolor{secondaryblue}{\textbf{Rango Económico}} \hfill
+
+\vspace{3pt}
+Rango permitido: \textbf{95\% -- 110\%} del valor referencial (Art. 133)\\
+Fuera de este rango: \danger{Descalificación automática}
+
+\vspace{4pt}
+{\color{lightgray}\hrule}\vspace{4pt}
+
+\textcolor{secondaryblue}{\textbf{Nota de Calificación Mínima}}
+
+\vspace{3pt}
+Nota mínima para pasar a evaluación: \textbf{60 / 100}
+
+\vspace{4pt}
+{\color{lightgray}\hrule}\vspace{4pt}
+
+\centering
+\fcolorbox{successgreen!30}{successgreen!5}{\parbox{5cm}{\centering\small\textcolor{successgreen}{\textbf{Guardar y Publicar}}}}
+
+\mockupend
+
+\newpage
+
+% ============================================================
+\section{Escenarios de Comportamiento}
+% ============================================================
+
+Acá lo importante: \textbf{¿qué pasa cuándo?}
+
+\subsection{Escenarios de Postulación}
+
+\begin{longtable}{C{4.5cm}P{5cm}C{4.5cm}}
+\toprule
+\textbf{¿Qué pasa si...} & \textbf{Comportamiento} & \textbf{¿Quién lo resuelve?} \\
+\midrule
+Postor no pasa admisión? & Sistema rechaza con lista de documentos faltantes. No puede seguir. & Postor (debe subsanar si aplica) \\
+\hline
+Postor no llega a nota mínima de calificación? & Descalificado automáticamente. Ve su nota y el umbral. & --- \\
+\hline
+Postor saca menos de 80 en técnica? & Descalificado. Ve su puntaje desglosado por criterio. & --- \\
+\hline
+Postor ofrece precio fuera del rango 95-110\%? & Descalificación automática. Mensaje: "Precio fuera del rango legal". & --- \\
+\hline
+Dos postores empatan? & Desempate por puntaje económico. Si persiste, por orden de inscripción. & Sistema (automático) \\
+\hline
+Un postor no carga la propuesta económica a tiempo? & Postulación incompleta. No admitido. & --- \\
+\hline
+Postor quiere modificar propuesta después de enviar? & \danger{No puede}. Bloqueado tras confirmación. & Admin (excepcional, con justificación) \\
+\bottomrule
+\end{longtable}
+\captionof{table}{Escenarios del lado del postor}
+
+\subsection{Escenarios del Sistema y APIs}
+
+\begin{longtable}{C{4.5cm}P{5cm}C{4.5cm}}
+\toprule
+\textbf{¿Qué pasa si...} & \textbf{Comportamiento} & \textbf{¿Quién lo resuelve?} \\
+\midrule
+API SUNAT no responde? & Postor se registra como PENDIENTE\_VALIDACION. Retry automático 3 veces. & Admin valida manual si es urgente \\
+\hline
+API RNP caída? & Mismo comportamiento. Postor puede navegar pero no postular. & Admin valida manual \\
+\hline
+Auth0 no disponible? & Postores siguen funcionando (login propio). Evaluadores/admins no pueden loguearse. & --- \\
+\hline
+Un evaluador no evalúa? & Sistema envía recordatorio cada 24h. Admin puede reasignar. & Admin \\
+\hline
+Se detecta intento de acceso no autorizado? & Bloqueo + alerta al admin + log de auditoría. & Sistema + Admin \\
+\hline
+Base de datos se corrompe? & Backup diario automático. Restauración en 1 hora. & DevOps / Admin \\
+\bottomrule
+\end{longtable}
+\captionof{table}{Escenarios del sistema y APIs externas}
+
+\subsection{Escenarios de Administración}
+
+\begin{longtable}{C{4.5cm}P{5cm}C{4.5cm}}
+\toprule
+\textbf{¿Qué pasa si...} & \textbf{Comportamiento} & \textbf{¿Quién lo resuelve?} \\
+\midrule
+Admin quiere eliminar un procedimiento con postulaciones? & \danger{No se puede}. Se marca como "Cancelado". Queda en historial. & --- \\
+\hline
+Admin asigna evaluador a un procedimiento en curso? & Evaluador ve las propuestas ya cargadas. & --- \\
+\hline
+Evaluador renuncia / se va? & Admin lo desactiva. Reasigna sus pendientes a otro evaluador. & Admin \\
+\hline
+Admin crea un evaluador con email incorrecto? & Puede reenviar el email de activación. & Admin \\
+\hline
+Se quiere auditar quién modificó una nota? & Log completo: timestamp, evaluador, valor anterior, valor nuevo. & Admin / OSCE \\
+\bottomrule
+\end{longtable}
+\captionof{table}{Escenarios de administración}
+
+\newpage
+
+% ============================================================
+\clearpage
+\section{Árbol de Decisión Legal}
+% ============================================================
+
+\vspace*{\fill}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[govscale,
+    tipo/.style={
+        ellipse,
+        draw=gov-primary!70, fill=gov-primary!10,
+        minimum width=3cm, minimum height=0.8cm,
+        align=center, font=\small, text=gov-text,
+        drop shadow={shadow xshift=0.5pt, shadow yshift=-0.5pt, opacity=0.3}
+    },
+    art/.style={
+        rectangle, rounded corners=3pt,
+        draw=gov-success!60, fill=gov-success!8,
+        minimum width=5cm, minimum height=0.7cm,
+        align=center, font=\footnotesize, text=gov-text,
+        drop shadow={shadow xshift=0.5pt, shadow yshift=-0.5pt, opacity=0.3}
+    },
+]
+
+\node[tipo] (root) {¿Qué se contrata?};
+\node[decision, minimum width=2.5cm, below=1.2 of root] (d1) {¿Es\\servicio?};
+\node[decision, minimum width=2.5cm, below=1.2 of d1] (d2) {¿Es\\consultoría?};
+\node[decision, minimum width=2.5cm, below=1.2 of d2] (d3) {¿Es\\obra?};
+
+\node[art, right=3 of d1] (art133) {\textbf{Art. 133} --- Servicios en general\\4 subetapas completas};
+\node[art, right=3 of d2] (art134) {\textbf{Art. 134} --- Consultoría\\4 subetapas completas};
+\node[art, right=3 of d3] (art135) {\textbf{Art. 135} --- Obras\\4 subetapas + garantías};
+\node[art, left=3 of d3] (art136) {\textbf{Art. 136} --- Bienes\\3 subetapas (sin técnica)};
+
+\draw[arrow] (root) -- (d1);
+\draw[arrow] (d1) -- node[labelnode, right] {sí} (art133);
+\draw[arrow] (d1) -- node[labelnode, above] {no} (d2);
+\draw[arrow] (d2) -- node[labelnode, right] {sí} (art134);
+\draw[arrow] (d2) -- node[labelnode, above] {no} (d3);
+\draw[arrow] (d3) -- node[labelnode, right] {sí} (art135);
+\draw[arrow] (d3) -- node[labelnode, left] {no} (art136);
+
+\end{tikzpicture}
+\caption{Árbol de decisión para determinar el artículo aplicable}
+\end{figure}
+\vspace*{\fill}
+
+\subsection{Subetapas por Tipo de Contratación}
+
+\begin{longtable}{C{2.5cm}C{2.5cm}C{2.5cm}C{2.5cm}C{2.5cm}}
+\toprule
+\textbf{Tipo} & \textbf{Artículo} & \textbf{Admisión} & \textbf{Calificación} & \textbf{Técnica} \\
+\bottomrule
+Servicios & Art. 133 & Art. 71 & Art. 72 & Art. 73 + 75.1 \\
+Consultoría & Art. 134 & Art. 71 & Art. 72 & Art. 73 + 75.1 \\
+Obras & Art. 135 & Art. 71 & Art. 72 & Art. 73 + 75.1 \\
+Bienes & Art. 136 & Art. 71 & Art. 72 & --- \\
+\bottomrule
+\end{longtable}
+
+Para todos los tipos: la evaluación económica usa Art. 74 + 75.1 (más Art. 133 si aplica rango 95-110\%).
+
+\newpage
+
+% ============================================================
+\section{Matriz de Accesos por Rol y Estado}
+% ============================================================
+
+¿Qué puede ver y hacer cada rol en cada etapa del procedimiento?
+
+\mockupstart{MATRIZ DE ACCESOS}
+\footnotesize
+\begin{tabular}{P{3.5cm}P{1.5cm}P{1.5cm}P{1.5cm}P{2.5cm}}
+\toprule
+\textbf{Acción / Vista} & \textbf{Público} & \textbf{Postor} & \textbf{Eval.} & \textbf{Admin}\\
+\midrule
+Ver procedimientos abiertos & \ok & \ok & \ok & \ok\\
+Ver bases del procedimiento & \ok & \ok & \ok & \ok\\
+\midrule
+Registrarse & --- & \ok & --- & ---\\
+Ver mi perfil & --- & \ok & \ok & \ok\\
+\midrule
+Postular a un procedimiento & --- & \ok & --- & ---\\
+Ver mis postulaciones & --- & \ok & --- & \ok\\
+Ver postulaciones de otros & --- & \bad & \bad & \ok\\
+\midrule
+Evaluar propuestas técnicas & --- & --- & \ok & \bad\\
+Ver puntajes de otros evaluadores & --- & --- & \bad & \ok\\
+Modificar notas & --- & --- & \ok & \bad\\
+\midrule
+Crear procedimiento & --- & --- & --- & \ok\\
+Configurar reglas de negocio & --- & --- & --- & \ok\\
+Asignar evaluadores & --- & --- & --- & \ok\\
+Publicar resultados & --- & --- & --- & \ok\\
+\midrule
+Ver dashboard de auditoría & --- & --- & --- & \ok\\
+Ver logs de acceso & --- & --- & --- & \ok\\
+\midrule
+Ver resultados finales & \ok & \ok & \ok & \ok\\
+\bottomrule
+\end{tabular}
+\mockupend
+
+\newpage
+
+% ============================================================
+\section{Comportamiento del Motor de Reglas (interno)}
+% ============================================================
+
+\subsection{Las 4 Subetapas en Detalle}
+
+\mockupstart{SUBIRE -- PIPELINE COMPLETO}
+\footnotesize
+\begin{tabular}{P{2cm}P{2.5cm}P{3cm}P{3.5cm}}
+\toprule
+\textbf{Subetapa} & \textbf{Evalúa} & \textbf{Resultado} & \textbf{Si falla...}\\
+\midrule
+\textbf{1. Admisión} & ¿Cumple requisitos? ¿Docs OK? & Admitido / No admitido & Postor ve lista de\\docs faltantes\\
+\textbf{2. Calificación} & Nota sobre requisitos\\mínimos (0-100) & Nota: X/100 $\ge$ mínima? & Ve nota + umbral\\
+\textbf{3. Eval. Técnica} & Puntaje por criterios\\técnicos (ponderado) & Puntaje $\ge$ 80? & Ve desglose por\\criterio\\
+\textbf{4. Eval. Económica} & Precio vs referencial\\+ rango 95-110\% & Puntaje sobre 100 & Ve motivo\\ (fuera de rango)\\
+\bottomrule
+\end{tabular}
+\mockupend
+
+\subsection{Reglas de Desempate}
+
+Si dos o más postores obtienen el mismo puntaje final:
+
+\begin{enumerate}
+    \item \textbf{Primer criterio:} Mayor puntaje económico (precio más bajo gana).
+    \item \textbf{Segundo criterio:} Mayor puntaje técnico.
+    \item \textbf{Tercer criterio:} Orden de inscripción en el procedimiento (el que postuló primero gana).
+\end{enumerate}
+
+No hay intervención humana en el desempate. Todo automático.
+
+\subsection{Reglas de Descalificación Automática}
+
+El sistema descalifica automáticamente sin intervención del evaluador:
+
+\begin{itemize}
+    \item Documentación obligatoria faltante en admisión.
+    \item Precio fuera del rango 95-110\% del valor referencial.
+    \item Postor inhabilitado en el RNP (verificación en tiempo real).
+    \item Postor no inscrito en el RNP para la categoría requerida.
+    \item Intento de postular duplicado al mismo procedimiento.
+\end{itemize}
+
+El evaluador solo evalúa lo que pasa la admisión y está dentro del rango económico.
+
+\newpage
+
+% ============================================================
+\section{Glosario Visual de Estados}
+% ============================================================
+
+\mockupstart{ESTADOS DE UNA POSTULACIÓN}
+\footnotesize
+\begin{tabular}{P{2.5cm}P{3.5cm}P{6cm}}
+\toprule
+\textbf{Icono} & \textbf{Estado} & \textbf{Significado}\\
+\midrule
+\textcolor{secondaryblue}{$\circ$} & Pendiente & Postulación creada pero no enviada aún\\
+\textcolor{warnyellow}{$\triangle$} & En validación & APIs del Estado verificando datos\\
+\textcolor{successgreen}{$\checkmark$} & Admitido & Pasó admisión, avanza a calificación\\
+\textcolor{accentorange}{$\sim$} & En evaluación & Evaluador está revisando propuesta\\
+\textcolor{successgreen}{$\checkmark$} & Evaluado completo & Pasó todas las etapas\\
+\textcolor{alertred}{$\times$} & Descalificado & No pasó alguna etapa (ver motivo)\\
+\textcolor{successgreen}{\textbf{$\bigstar$}} & Ganador & Mejor puntaje general\\
+\textcolor{darkgray}{---} & Perdedor & No ganó (pero sí evaluado)\\
+\bottomrule
+\end{tabular}
+\mockupend
+
+
+% ============================================================
+\vspace{1cm}
+\begin{center}
+\textcolor{primaryblue}{\large\bfseries --- Fin del Documento ---}
+\end{center}
+
+\end{document}

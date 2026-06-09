@@ -1,0 +1,386 @@
+% ============================================================
+% 00-estilo-govtech.sty — Estilo profesional GovTech
+% Plataforma de Automatización para Procesos de Selección
+% ============================================================
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{00-estilo-govtech}[2026/06/08 GovTech Professional Style]
+
+% ---- Paquetes base ----
+\RequirePackage[utf8]{inputenc}
+\RequirePackage[spanish, es-noquoting]{babel}
+\RequirePackage{amssymb}
+\RequirePackage{geometry}
+\RequirePackage{xcolor}
+\RequirePackage{graphicx}
+\RequirePackage{hyperref}
+\RequirePackage{booktabs}
+\RequirePackage{longtable}
+\RequirePackage{enumitem}
+\RequirePackage{fancyhdr}
+\RequirePackage{titlesec}
+\RequirePackage[all]{nowidow}
+\RequirePackage{float}
+\RequirePackage[font=small,labelfont=bf]{caption}
+% Fix longtable caption width — align caption parbox with text width
+\setlength\LTcapwidth{\textwidth}
+\RequirePackage{listings}
+\RequirePackage{array}
+\RequirePackage{ragged2e}
+\RequirePackage{parskip}
+\RequirePackage{etoolbox}
+\RequirePackage{changepage}
+
+% ---- Fuentes ----
+% Using Latin Modern (standard) for fast compilation + professional look
+\RequirePackage{lmodern}
+
+% ---- Heading font via LaTeX (no fontspec needed) ----
+\newcommand{\headingfont}{\bfseries}
+
+% ---- Geometría ----
+\geometry{
+    top=2.2cm,
+    bottom=2.2cm,
+    left=2.8cm,
+    right=2.8cm,
+    headheight=16pt,
+    headsep=0.4cm,
+    footskip=0.8cm
+}
+
+% ---- Colores profesionales ----
+\definecolor{gov-primary}{RGB}{0, 60, 110}       % Azul profundo
+\definecolor{gov-secondary}{RGB}{0, 105, 180}      % Azul medio
+\definecolor{gov-accent}{RGB}{212, 168, 67}         % Dorado
+\definecolor{gov-lightbg}{RGB}{245, 247, 250}       % Fondo claro
+\definecolor{gov-text}{RGB}{45, 52, 54}             % Texto oscuro
+\definecolor{gov-muted}{RGB}{130, 140, 150}         % Texto secundario
+\definecolor{gov-border}{RGB}{210, 215, 220}        % Bordes
+\definecolor{gov-success}{RGB}{39, 174, 96}         % Verde
+\definecolor{gov-danger}{RGB}{200, 50, 50}          % Rojo
+\definecolor{gov-warning}{RGB}{243, 156, 18}        % Ámbar
+\definecolor{gov-white}{RGB}{255, 255, 255}         % Blanco
+
+% ---- Estilo de secciones ----
+\titleformat{\section}
+    {\headingfont\color{gov-primary}\Large\bfseries}
+    {\thesection}{0.7em}{}
+\titleformat{\subsection}
+    {\headingfont\color{gov-secondary}\large\bfseries}
+    {\thesubsection}{0.7em}{}
+\titleformat{\subsubsection}
+    {\headingfont\color{gov-text}\bfseries}
+    {\thesubsubsection}{0.7em}{}
+
+\titlespacing*{\section}{0pt}{2ex}{1.2ex}
+\titlespacing*{\subsection}{0pt}{1.5ex}{0.8ex}
+\titlespacing*{\subsubsection}{0pt}{1.2ex}{0.6ex}
+
+% Chapter formatting (only for report class — doc 05)
+\@ifclassloaded{report}{%
+  \titleformat{\chapter}
+    {\headingfont\color{gov-primary}\huge\bfseries}
+    {\thechapter}{0.7em}{}
+  \titlespacing*{\chapter}{0pt}{1.5ex}{1ex}
+}{}
+
+% ---- Header / Footer ----
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\color{gov-primary}\scriptsize\textbf{GovTech}}
+\fancyhead[R]{\color{gov-muted}\scriptsize\leftmark}
+\fancyfoot[C]{\color{gov-muted}\thepage}
+\renewcommand{\headrulewidth}{0.5pt}
+\renewcommand{\headrule}{\color{gov-primary!50}\hrule height 0.5pt}
+\renewcommand{\footrulewidth}{0pt}
+\setlength{\headsep}{0.6cm}
+
+% ---- Listas ----
+\setlist{nosep, leftmargin=1.5em}
+\setlist[itemize]{label=\textcolor{gov-secondary}{\textbullet}}
+\setlist[enumerate]{label=\textcolor{gov-secondary}{\arabic*.}}
+
+% ---- Tablas ----
+\setlength{\LTleft}{0pt}
+\setlength{\LTright}{0pt}
+\setlength{\aboverulesep}{0pt}
+\setlength{\belowrulesep}{0pt}
+\renewcommand{\arraystretch}{1.15}
+% Suppress cosmetic underfull warnings in alignment (short content in wide cells)
+\hbadness=10000
+
+% Column types
+% R = ragged-right con hyphenation (para texto largo)
+\newcolumntype{R}[1]{>{\RaggedRight\arraybackslash\hspace{0pt}}p{#1}}
+% C = centrado (para contenido corto: estados, IDs, roles, etc.)
+\newcolumntype{C}[1]{>{\centering\arraybackslash\hspace{0pt}}p{#1}}
+
+% Reduce cell padding — more room for content, fewer overfulls
+\setlength{\tabcolsep}{4pt}
+
+% ---- TikZ ----
+\RequirePackage{tikz}
+\usetikzlibrary{
+    shapes, arrows, positioning, shadows,
+    fit, calc, decorations.pathmorphing,
+    backgrounds, patterns
+}
+
+% ---- TikZ layers: arrows always on top of nodes ----
+\pgfdeclarelayer{bg}
+\pgfdeclarelayer{fg}
+\pgfsetlayers{bg,main,fg}
+
+% ---- TikZ scale for wide diagrams ----
+\tikzset{
+    govscale/.style={scale=0.65, every node/.style={scale=0.65, transform shape}}
+}
+
+% ---- Estilos comunes TikZ GovTech ----
+\tikzset{
+    % Caja de proceso estándar
+    process/.style={
+        rectangle, rounded corners=3pt,
+        draw=gov-primary!60, fill=gov-lightbg,
+        minimum width=3cm, minimum height=0.7cm,
+        align=center, font=\small,
+        text=gov-text,
+        drop shadow={shadow xshift=0.5pt, shadow yshift=-0.5pt, opacity=0.3}
+    },
+    % Decisión
+    decision/.style={
+        diamond, aspect=1.5,
+        draw=gov-warning!70, fill=gov-warning!8,
+        minimum width=2cm, minimum height=1.2cm,
+        align=center, font=\footnotesize,
+        text=gov-text,
+        drop shadow={shadow xshift=0.5pt, shadow yshift=-0.5pt, opacity=0.3}
+    },
+    % Actor / Rol
+    actor/.style={
+        rectangle, rounded corners=5pt,
+        draw=gov-primary!70, fill=gov-primary!8,
+        minimum width=3cm, minimum height=0.9cm,
+        align=center, font=\small\bfseries,
+        text=gov-primary,
+        drop shadow={shadow xshift=0.5pt, shadow yshift=-0.5pt, opacity=0.3}
+    },
+    % Caja de sistema/datos
+    system/.style={
+        rectangle, rounded corners=2pt,
+        draw=gov-secondary!60, fill=gov-secondary!5,
+        minimum width=3cm, minimum height=0.7cm,
+        align=center, font=\footnotesize,
+        text=gov-text,
+        drop shadow={shadow xshift=0.5pt, shadow yshift=-0.5pt, opacity=0.3}
+    },
+    % Etiqueta / texto
+    labelnode/.style={
+        font=\tiny\color{gov-muted}
+    },
+    % Flecha
+    arrow/.style={
+        ->, >=stealth, thick, color=gov-muted!80
+    },
+    % Flecha con énfasis
+    arrow-emph/.style={
+        ->, >=stealth, very thick, color=gov-secondary!80
+    },
+    % Flecha de decisión (roja)
+    arrow-no/.style={
+        ->, >=stealth, thick, color=gov-danger!70, dashed
+    },
+    % Módulo / tarjeta
+    module/.style={
+        rectangle, rounded corners=5pt,
+        draw=gov-primary!50, fill=gov-white,
+        minimum width=5cm, minimum height=1.2cm,
+        align=center, font=\footnotesize,
+        text=gov-text,
+        drop shadow={shadow xshift=1pt, shadow yshift=-1pt, opacity=0.4}
+    },
+}
+
+% ---- Estilos compartidos para diagramas de flujo ----
+\tikzset{
+    % Entrada/Salida (trapecio)
+    flow-io/.style={trapezium, trapezium left angle=70, trapezium right angle=110,
+                    draw=gov-primary!70, fill=gov-primary!6, minimum width=3cm, minimum height=0.9cm,
+                    align=center, font=\scriptsize, text=gov-text, inner sep=5pt,
+                    drop shadow={shadow xshift=0.5pt, shadow yshift=-0.5pt, opacity=0.25}},
+    % Proceso
+    flow-process/.style={rectangle, rounded corners=4pt, draw=gov-primary!70, fill=gov-primary!6,
+                         minimum width=3cm, minimum height=0.9cm, align=center, font=\scriptsize,
+                         text=gov-text, inner sep=5pt,
+                         drop shadow={shadow xshift=0.5pt, shadow yshift=-0.5pt, opacity=0.25}},
+    % Decisión
+    flow-decision/.style={diamond, aspect=1.5, draw=gov-warning!70, fill=gov-warning!8,
+                          minimum width=2cm, minimum height=1.2cm, align=center, font=\scriptsize,
+                          text=gov-text, inner sep=3pt,
+                          drop shadow={shadow xshift=0.5pt, shadow yshift=-0.5pt, opacity=0.25}},
+    % Inicio/Fin
+    flow-terminal/.style={rectangle, rounded corners=5pt, draw=gov-primary!80, fill=gov-primary!12,
+                          minimum width=3cm, minimum height=0.9cm, align=center, font=\scriptsize\bfseries,
+                          text=gov-primary, inner sep=5pt,
+                          drop shadow={shadow xshift=0.5pt, shadow yshift=-0.5pt, opacity=0.25}},
+    % Rama alternativa (roja)
+    flow-alt/.style={rectangle, rounded corners=4pt, draw=gov-danger!70, fill=gov-danger!8,
+                     minimum width=3cm, minimum height=0.9cm, align=center, font=\scriptsize,
+                     text=gov-text, inner sep=5pt,
+                     drop shadow={shadow xshift=0.5pt, shadow yshift=-0.5pt, opacity=0.25}},
+    % Flecha principal
+    flow-arrow/.style={->, >=stealth, very thick, color=gov-muted, shorten <=2pt, shorten >=2pt},
+    % Flecha alternativa
+    flow-arrow-alt/.style={->, >=stealth, very thick, color=gov-danger, shorten <=2pt, shorten >=2pt},
+    % Etiqueta
+    flow-label/.style={font=\tiny, text=gov-muted, fill=white, inner sep=1pt}
+}
+
+% ---- Backward compatibility aliases ----
+\colorlet{primaryblue}{gov-primary}
+\colorlet{secondaryblue}{gov-secondary}
+\definecolor{accentorange}{RGB}{237, 125, 49}
+\colorlet{lightgray}{gov-lightbg}
+\colorlet{darkgray}{gov-text}
+\colorlet{successgreen}{gov-success}
+\colorlet{alertred}{gov-danger}
+\colorlet{govblue}{gov-primary}
+\definecolor{processblue}{RGB}{220, 235, 250}
+\definecolor{decisionorange}{RGB}{255, 235, 200}
+\definecolor{terminategreen}{RGB}{220, 245, 220}
+\definecolor{terminatered}{RGB}{250, 220, 220}
+
+% ---- Comandos de texto ----
+\newcommand{\ok}{\textcolor{gov-success}{\textbf{\checkmark}}}
+\newcommand{\warn}{\textcolor{gov-warning}{$\triangle$}}
+\newcommand{\fail}{\textcolor{gov-danger}{$\times$}}
+\newcommand{\ghighlight}[1]{\textcolor{gov-primary}{\textbf{#1}}}
+\newcommand{\gdanger}[1]{\textcolor{gov-danger}{\textbf{#1}}}
+\newcommand{\gmuted}[1]{\textcolor{gov-muted}{#1}}
+
+% ---- Backward compat commands ----
+\let\highlight\ghighlight
+\let\danger\gdanger
+\newcommand{\bad}{\fail}
+
+% ---- Listings ----
+\lstset{
+    basicstyle=\ttfamily\footnotesize,
+    breaklines=true,
+    breakatwhitespace=true,
+    frame=single,
+    framesep=4pt,
+    rulecolor=\color{gov-border},
+    backgroundcolor=\color{gov-lightbg},
+    numbers=none,
+    xleftmargin=0.2cm,
+    linewidth=\dimexpr\textwidth-0.5cm\relax,
+    aboveskip=12pt plus 3pt,
+    belowskip=12pt plus 3pt,
+    captionpos=b,
+    extendedchars=true,
+    literate={°}{\textdegree}1 {º}{\textdegree}1,
+}
+
+% ---- Spacing around floats ----
+\setlength{\floatsep}{12pt plus 3pt minus 3pt}
+\setlength{\textfloatsep}{15pt plus 4pt minus 3pt}
+\setlength{\intextsep}{14pt plus 4pt minus 3pt}
+
+% ---- Suppress caption warnings for \captionof{table} after longtable ----
+\captionsetup{hypcap=false}
+
+% textcomp provides text symbols for listings without OMS font dependency
+\RequirePackage{textcomp}
+
+% ---- Emergency stretch for overfull hboxes (1.5em ~ 15pt) ----
+\setlength{\emergencystretch}{1.5em}
+
+% ---- Links / PDF bookmarks ----
+\hypersetup{
+    colorlinks=true,
+    linkcolor=gov-secondary,
+    urlcolor=gov-secondary,
+    citecolor=gov-secondary,
+    bookmarksnumbered=true,
+    bookmarksopen=true,
+    bookmarksopenlevel=1,
+    pdfstartview=FitH,
+    pdfpagelayout=SinglePage,
+}
+
+% ---- Cover page template ----
+\newcommand{\makegovcover}[4]{%
+    \thispagestyle{empty}
+    \begin{center}
+    \vspace*{1cm}
+
+    % Línea superior decorativa
+    {\color{gov-primary}\rule{\textwidth}{1.5pt}}\\[1.2cm]
+
+    % Título principal
+    {\headingfont\color{gov-primary}\LARGE\textbf{#1}}\\[0.15cm]
+    {\headingfont\color{gov-primary}\Large\textbf{#2}}\\[0.6cm]
+
+    % Línea decorativa
+    {\color{gov-accent}\rule{6cm}{0.8pt}}\\[0.6cm]
+
+    % Subtítulo
+    {\color{gov-text}\large Plataforma de Automatización para\\[0.1cm]
+     Procesos de Selección}\\[0.3cm]
+    {\color{gov-muted}\normalsize Ley 32069 -- DS 009-2025-EF -- DS 001-2026-EF}\\[1cm]
+
+    % Información del documento
+    \vfill
+    {\color{gov-muted}
+     \normalsize\textbf{Documento:} #3}\\[0.1cm]
+    {\color{gov-muted}
+     \normalsize\textbf{Versión:} #4}\\[0.1cm]
+    {\color{gov-muted}
+     \normalsize\today}\\[0.6cm]
+
+    % Línea inferior
+    {\color{gov-primary}\rule{\textwidth}{1pt}}\\[0.3cm]
+    {\color{gov-muted}\small\textit{Confidencial -- Uso interno del equipo}}
+    \end{center}
+    \newpage
+}
+
+% ---- Ambiente para destacados ----
+\newenvironment{govbox}[1][]
+    {\medskip\noindent
+     \begin{fcolorbox}{gov-border}{gov-lightbg}
+     \begin{minipage}{\dimexpr\textwidth-8mm\relax}
+     \ifstrempty{#1}{}{\color{gov-primary}\small\textbf{#1}\\[2pt]{\color{gov-border}\hrule}\\[2pt]}%
+     \small}
+    {\end{minipage}
+     \end{fcolorbox}
+     \medskip}
+
+% ---- Mockup de pantalla ----
+\newsavebox{\govmockupbox}
+\newcommand{\mockupstart}[1]{%
+    \par\medskip\noindent
+    \def\govmockuptitle{#1}%
+    \setbox\govmockupbox=\vbox\bgroup
+    \hsize=\dimexpr\textwidth-2\fboxsep-2\fboxrule-8mm\relax
+    \begin{minipage}{\hsize}
+    \small
+    \vspace{2pt}%
+    {\color{gov-text}\footnotesize\textbf{\govmockuptitle}}\par
+    {\color{gov-border}\hrule}\vspace{2pt}%
+}
+\newcommand{\mockupend}{%
+    \par\vspace{2pt}%
+    \end{minipage}%
+    \egroup
+    \fcolorbox{gov-border}{gov-lightbg}{\box\govmockupbox}%
+    \par\medskip
+}
+
+% ---- Caja de estado rápido ----
+\newcommand{\statbox}[2]{%
+    \fcolorbox{gov-border}{gov-lightbg}{%
+        \parbox{2.8cm}{\centering\small\textbf{#1}\\[1pt]#2}%
+    }%
+}

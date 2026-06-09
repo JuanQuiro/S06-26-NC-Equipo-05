@@ -1,0 +1,449 @@
+% ============================================================
+% DOCUMENTO 3: GESTIÓN DEL PROYECTO - PLAN ESTRATÉGICO PM
+% Plataforma de Automatización para Procesos de Selección - GovTech
+% ============================================================
+\documentclass[12pt,a4paper]{article}
+\usepackage{00-estilo-govtech}
+
+\begin{document}
+
+\makegovcover{Gestión del Proyecto}{Stakeholders, Metodología y Plan de Trabajo}{03}{1.0}
+
+\tableofcontents
+\newpage
+
+% ============================================================
+% SECCIÓN 1: VISIÓN DEL PROYECTO
+% ============================================================
+\section{Visión del Proyecto}
+
+\subsection{Visión}
+
+Convertirnos en la \textbf{plataforma referente en Latinoamérica} para la automatización de procesos de contratación pública, eliminando la asimetría de información y reduciendo drásticamente las descalificaciones por errores formales, democratizando el acceso de los proveedores al mercado de compras estatales.
+
+\subsection{Misión (para el ciclo No Country)}
+
+En 5 semanas, diseñar y prototipar el \textbf{MVP funcional} de la plataforma, validado con usuarios reales (proveedores y evaluadores), que demuestre la viabilidad técnica y de negocio del motor de reglas y los módulos de preparación y revisión.
+
+\subsection{Objetivos Estratégicos (OKRs)}
+
+\begin{longtable}{cC{2cm}R{10cm}}
+\toprule
+\textbf{OKR} & \textbf{Tipo} & \textbf{Descripción} \\
+\midrule
+\endhead
+O1 & Objetivo & Definir y documentar la arquitectura del sistema y el motor de reglas. \\
+KR1.1 & Key Result & Documento de arquitectura aprobado por el equipo. \\
+KR1.2 & Key Result & Catálogo de 20+ reglas del motor documentadas. \\
+\midrule
+O2 & Objetivo & Desarrollar el MVP funcional del Módulo de Preparación. \\
+KR2.1 & Key Result & Parseo de bases con al menos 70\% de precisión. \\
+KR2.2 & Key Result & Generación automática de propuesta técnica estructurada. \\
+KR2.3 & Key Result & Checklist de verificación funcional. \\
+\midrule
+O3 & Objetivo & Desarrollar el MVP funcional del Módulo de Revisión. \\
+KR3.1 & Key Result & Motor de reglas ejecutando 15+ reglas en producción. \\
+KR3.2 & Key Result & Matriz comparativa generada automáticamente. \\
+KR3.3 & Key Result & Precisión de alertas $\geq$ 85\% en pruebas con datos históricos. \\
+\midrule
+O4 & Objetivo & Validar el producto con usuarios reales. \\
+KR4.1 & Key Result & 5 entrevistas con proveedores del Estado. \\
+KR4.2 & Key Result & 3 entrevistas con evaluadores / comités. \\
+KR4.3 & Key Result & Feedback documentado y priorizado para iteración. \\
+\bottomrule
+\end{longtable}
+\captionof{table}{OKRs del proyecto para el ciclo No Country}
+
+% ============================================================
+% SECCIÓN 2: ORGANIZACIÓN DEL EQUIPO
+% ============================================================
+\clearpage
+\section{Organización del Equipo}
+
+\subsection{Estructura del Equipo}
+
+\vspace*{\fill}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    role/.style={
+        rectangle, rounded corners=3pt,
+        draw=gov-secondary!50, fill=gov-secondary!8,
+        minimum width=3.5cm, minimum height=0.9cm,
+        align=center, font=\small,
+        text=gov-text,
+        drop shadow={shadow xshift=0.5pt, shadow yshift=-0.5pt, opacity=0.3}
+    }
+]
+
+\node[actor, minimum width=4cm] (pm) at (0,0) {Product Manager\\\footnotesize Tú};
+\node[role] (ux) at (-4,-2) {Diseñador UX/UI};
+\node[role] (front) at (-1.5,-2) {Frontend\\Developer};
+\node[role] (back) at (1.5,-2) {Backend\\Developer};
+\node[role] (ml) at (4,-2) {ML / NLP\\Engineer};
+
+\node[role] (qa) at (-2.5,-3.5) {QA Tester};
+\node[role] (devops) at (0,-3.5) {DevOps /\\Infraestructura};
+\node[role] (data) at (2.5,-3.5) {Data /\\Content Analyst};
+
+\draw[arrow] (pm) -- (ux);
+\draw[arrow] (pm) -- (front);
+\draw[arrow] (pm) -- (back);
+\draw[arrow] (pm) -- (ml);
+\draw[arrow] (ux) -- (qa);
+\draw[arrow] (front) -- (qa);
+\draw[arrow] (back) -- (devops);
+\draw[arrow] (ml) -- (data);
+
+\end{tikzpicture}
+\caption{Estructura del equipo del proyecto}
+\end{figure}
+\vspace*{\fill}
+
+\subsection{Perfiles y Responsabilidades}
+
+\begin{longtable}{C{3cm}R{4.5cm}R{6cm}}
+\toprule
+\textbf{Rol} & \textbf{Responsabilidades Clave} & \textbf{Entregables} \\
+\midrule
+\endhead
+\textbf{Product Manager} & Visión del producto, backlog, priorización, comunicación con stakeholders, gestión de riesgos & Roadmap, OKRs, user stories, actas de reunión \\
+\midrule
+\textbf{Diseñador UX/UI} & Investigación de usuarios, wireframes, prototipos, test de usabilidad & User journey maps, wireframes, prototipo Figma \\
+\midrule
+\textbf{Frontend Developer} & Interfaz web responsive, componentes reutilizables, integración con API & Código frontend, storybook de componentes \\
+\midrule
+\textbf{Backend Developer} & API REST, motor de reglas, integración SEACE, modelo de datos & Código backend, documentación API, esquema BD \\
+\midrule
+\textbf{ML/NLP Engineer} & Parseo de documentos (PDF), extracción de requisitos, OCR, procesamiento de lenguaje natural & Modelos NLP, pipeline de extracción \\
+\midrule
+\textbf{QA Tester} & Plan de pruebas, casos de prueba, automatización de tests, reporte de bugs & Plan de pruebas, suite de tests, reportes \\
+\midrule
+\textbf{DevOps} & CI/CD, infraestructura cloud (AWS/GCP/Azure), monitoreo, seguridad & Pipeline CI/CD, infraestructura IaC \\
+\midrule
+\textbf{Data Analyst} & Análisis de datos de contrataciones, documentación de reglas de negocio, validación con datos históricos & Informes de datos, catálogo de reglas \\
+\bottomrule
+\end{longtable}
+\captionof{table}{Perfiles y responsabilidades del equipo}
+
+% ============================================================
+% SECCIÓN 3: METODOLOGÍA DE TRABAJO
+% ============================================================
+\section{Metodología de Trabajo}
+
+\subsection{Scrum Adaptado para 5 Semanas}
+
+\begin{itemize}
+    \item \textbf{Ciclo:} 5 sprints de 1 semana cada uno.
+    \item \textbf{Daily:} 15 minutos, sincrónico vía Discord/WhatsApp.
+    \item \textbf{Sprint Planning:} Lunes (día 1 de la semana), 1 hora.
+    \item \textbf{Sprint Review:} Viernes (día 5 de la semana), 30 min.
+    \item \textbf{Retrospectiva:} Viernes post-review, 30 min.
+    \item \textbf{Herramientas:}
+    \begin{itemize}
+        \item Backlog: Jira / Trello / Notion
+        \item Comunicación: Discord / WhatsApp
+        \item Documentación: Notion / Google Docs
+        \item Repositorio: GitHub
+        \item Prototipado: Figma
+    \end{itemize}
+\end{itemize}
+
+\clearpage
+\subsection{Dinámica de Priorización}
+
+\vspace*{\fill}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    box/.style={
+        rectangle, rounded corners=3pt,
+        minimum width=3.5cm, minimum height=1.5cm,
+        align=center, font=\small\bfseries,
+        text=gov-text,
+        drop shadow={shadow xshift=0.5pt, shadow yshift=-0.5pt, opacity=0.3}
+    }
+]
+
+\node[box, fill=gov-danger!18, draw=gov-danger!80, text=gov-danger] (must) at (0,0) {{\large DEBE}\\Alta prioridad\\Sin esto no hay MVP};
+\node[box, fill=gov-warning!18, draw=gov-warning!80, text=gov-warning!90] (should) at (4.5,0) {{\large DEBERÍA}\\Prioridad media\\Mejora significativa};
+\node[box, fill=gov-secondary!15, draw=gov-secondary!80, text=gov-secondary!90] (could) at (9,0) {{\large PODRÍA}\\Baja prioridad\\Nice to have};
+
+\node[box, fill=gov-muted!10, draw=gov-muted!80, text=gov-muted] (wont) at (0,-2.5) {{\large NO HAREMOS}\\ahora\\Futuras iteraciones};
+
+\draw[arrow] (must) -- (should);
+\draw[arrow] (should) -- (could);
+\draw[arrow] (could) -- (wont);
+
+\end{tikzpicture}
+\caption{MOSCOW para priorización del backlog}
+\end{figure}
+\vspace*{\fill}
+
+\subsection{Definition of Ready (DoR)}
+Antes de que una historia entre en el sprint:
+\begin{itemize}
+    \item Tiene criterios de aceptación claros y testables.
+    \item Está estimada (tallas: S, M, L, XL).
+    \item Tiene mockups o prototipos asociados (si aplica).
+    \item Las dependencias están identificadas y resueltas.
+    \item El equipo entiende el ``qué'' y el ``por qué''.
+\end{itemize}
+
+\subsection{Definition of Done (DoD)}
+Para que una historia se considere completada:
+\begin{itemize}
+    \item Código desarrollado y en el repositorio (branch feature).
+    \item Pruebas unitarias pasan ($\geq$ 80\% cobertura).
+    \item Code review realizado y aprobado por al menos 1 par.
+    \item Documentación técnica actualizada.
+    \item Integración con el resto del sistema verificada.
+    \item Despliegue en entorno de desarrollo/staging exitoso.
+\end{itemize}
+
+% ============================================================
+% SECCIÓN 4: PLANIFICACIÓN SEMANA A SEMANA
+% ============================================================
+\section{Planificación Semana a Semana}
+
+\subsection{Semana 0 (Setup)}
+
+\begin{longtable}{R{3.5cm}R{9cm}C{1.5cm}}
+\toprule
+\textbf{Actividad} & \textbf{Descripción} & \textbf{Responsable} \\
+\midrule
+\endhead
+Kickoff del equipo & Presentación del equipo, definición de canales de comunicación, establecimiento de reglas de convivencia. & PM \\
+\midrule
+Definición de visión y alcance & Sesión de alineamiento sobre el problema, la solución propuesta y el alcance del MVP. & Todo el equipo \\
+\midrule
+Setup de herramientas & Creación de repositorio GitHub, tablero Jira/Trello, espacio en Notion, canal de Discord. & PM + DevOps \\
+\midrule
+Investigación inicial & Revisión de la Ley 32069, Reglamento y procesos SEACE. Identificación de fuentes de datos. & Data Analyst + Backend \\
+\midrule
+Primeras user stories & Draft del backlog inicial con épicas priorizadas. & PM \\
+\bottomrule
+\end{longtable}
+\captionof{table}{Planificación de la Semana 0}
+
+\subsection{Semana 1 (Arquitectura y Diseño)}
+
+\begin{longtable}{R{3.5cm}R{9cm}C{1.5cm}}
+\toprule
+\textbf{Actividad} & \textbf{Descripción} & \textbf{Responsable} \\
+\midrule
+\endhead
+Arquitectura del sistema & Documento de arquitectura: módulos, motor de reglas, modelo de datos, integraciones. & Backend + PM \\
+\midrule
+Wireframes y flujos & Prototipos en Figma de los flujos principales: carga de bases, armado de propuesta, evaluación. & UX/UI + PM \\
+\midrule
+Catálogo de reglas & Identificación y documentación de las primeras 20 reglas del motor. & Data Analyst + PM \\
+\midrule
+Setup de infraestructura & Configuración de entorno cloud, pipeline CI/CD, bases de datos. & DevOps \\
+\midrule
+Backlog detallado & Historias de usuario detalladas para S2 y S3 con criterios de aceptación. & PM \\
+\bottomrule
+\end{longtable}
+\captionof{table}{Planificación de la Semana 1}
+
+\subsection{Semana 2 (MVP Core -- Preparación)}
+
+{\small
+\begin{longtable}{R{3.7cm}R{8.8cm}C{1.6cm}}
+\toprule
+\textbf{Actividad} & \textbf{Descripción} & \textbf{Responsable} \\
+\midrule
+\endhead
+API de gestión de procedimientos & CRUD de procedimientos, carga de bases, gestión de participantes. & Backend \\
+\midrule
+Parser de bases (PDF) & Desarrollo del extractor de requisitos y factores desde PDF de bases. & ML/NLP \\
+\midrule
+Interfaz de carga de bases & Pantalla de carga y verificación de bases parseadas. & Frontend + UX \\
+\midrule
+Armado de propuesta técnica & Formulario estructurado con las secciones de la propuesta. & Frontend + Backend \\
+\midrule
+Pruebas tempranas & Tests unitarios del parser y de la API. & QA + Backend \\
+\bottomrule
+\end{longtable}
+\normalsize}
+\captionof{table}{Planificación de la Semana 2}
+
+\subsection{Semana 3 (MVP Core -- Revisión)}
+
+\begin{longtable}{R{3.5cm}R{9cm}C{1.5cm}}
+\toprule
+\textbf{Actividad} & \textbf{Descripción} & \textbf{Responsable} \\
+\midrule
+\endhead
+Motor de reglas versión 1 & Implementación del inference engine con las primeras 15 reglas. & Backend \\
+\midrule
+Interfaz de evaluación & Pantalla de revisión de propuesta con alertas y puntajes. & Frontend + UX \\
+\midrule
+Matriz comparativa & Generación de tabla comparativa entre postulantes. & Backend + Frontend \\
+\midrule
+Integración SEACE (consulta) & Módulo de consulta de procesos desde SEACE. & Backend \\
+\midrule
+Pruebas de integración & Tests de integración entre módulos. & QA \\
+\bottomrule
+\end{longtable}
+\captionof{table}{Planificación de la Semana 3}
+
+\subsection{Semana 4 (Validación y Pulido)}
+
+\begin{longtable}{R{3.5cm}R{9cm}C{1.5cm}}
+\toprule
+\textbf{Actividad} & \textbf{Descripción} & \textbf{Responsable} \\
+\midrule
+\endhead
+Entrevistas con usuarios & Sesiones con proveedores y evaluadores reales para validar el producto. & PM + UX \\
+\midrule
+Correcciones e iteración & Implementación de feedback recibido en entrevistas. & Frontend + Backend \\
+\midrule
+Demo Day prep & Preparación de la presentación final, demo en vivo, métricas. & PM + Todo el equipo \\
+\midrule
+Pruebas de carga & Verificación de performance y escalabilidad. & QA + DevOps \\
+\midrule
+Documentación final & README, manual de usuario, documentación técnica. & Todo el equipo \\
+\bottomrule
+\end{longtable}
+\captionof{table}{Planificación de la Semana 4}
+
+% ============================================================
+% SECCIÓN 5: GESTIÓN DE RIESGOS
+% ============================================================
+\section{Gestión de Riesgos del Ciclo No Country}
+
+\subsection{Matriz de Riesgos del Proyecto}
+
+\begin{longtable}{R{2cm}R{3.2cm}C{2.5cm}C{2cm}C{3.5cm}}
+\toprule
+\textbf{Riesgo} & \textbf{Descripción} & \textbf{Probabilidad} & \textbf{Impacto} & \textbf{Estrategia} \\
+\midrule
+\endhead
+Baja disponibilidad del equipo & Miembros con otras responsabilidades que limitan el tiempo dedicado & Alta & Alto & Acordar horarios fijos. Documentar decisiones. Tener plan de contingencia. \\
+\midrule
+Alcance no realista & Intentar abarcar demasiado en 5 semanas & Media & Alto & Priorizar ruthless. MVP mínimo viable real. \\
+\midrule
+Falta de datos reales & No acceso a bases reales o propuestas históricas & Alta & Medio & Usar datos públicos de SEACE. Crear datos sintéticos. \\
+\midrule
+Curva de aprendizaje técnica & Stack tecnológico nuevo para algunos miembros & Media & Medio & Parear developers. Documentar decisiones técnicas. \\
+\midrule
+Desalineación del equipo & Diferentes visiones sobre el producto & Media & Alto & Reuniones de alineamiento. PM como facilitador. \\
+\midrule
+Problemas de integración & API de SEACE sin documentación pública o restrictiva & Alta & Alto & Plan de contingencia: carga manual + mock API. \\
+\bottomrule
+\end{longtable}
+\captionof{table}{Matriz de riesgos del ciclo No Country}
+
+\subsection{Plan de Mitigación Detallado}
+
+\begin{itemize}
+    \item \textbf{Baja disponibilidad:} Establecer ``horas de solapamiento'' mínimas (ej. 2h/día). Cada miembro deja registro diario de avance. El PM hace seguimiento individual.
+    \item \textbf{Alcance no realista:} El PM debe ser ruthless con la priorización. Usar MOSCOW. Lo que no está en ``Must'' no se hace. El lema: ``Prefiero un módulo perfecto a tres módulos a medias''.
+    \item \textbf{Falta de datos reales:} Identificar fuentes públicas (SEACE, OSCE, Perú Compras). Si no hay propuestas reales, el equipo de backend genera datos sintéticos con ayuda del Data Analyst.
+    \item \textbf{Curva de aprendizaje:} Pair programming las primeras semanas. Documentar setup y decisiones técnicas en el README. El PM vela por que nadie se quede atascado.
+\end{itemize}
+
+% ============================================================
+% SECCIÓN 6: KPIs Y MÉTRICAS
+% ============================================================
+\section{KPIs y Métricas del Proyecto}
+
+\subsection{Métricas de Proceso (Internas)}
+
+\begin{longtable}{R{3cm}C{1.5cm}R{9cm}}
+\toprule
+\textbf{Métrica} & \textbf{Target} & \textbf{Cómo se mide} \\
+\midrule
+\endhead
+Velocidad del equipo (story points/sprint) & $\geq$ 15 SP/semana & Suma de SP completados en el sprint \\
+\midrule
+Cobertura de pruebas & $\geq$ 80\% & Reporte de cobertura (Jest/PyTest/JUnit) \\
+\midrule
+Code review turnaround & $<$ 24h & Tiempo entre PR abierto y mergeado \\
+\midrule
+Bug rate (por story) & $<$ 2 bugs/story & Bugs reportados / historias completadas \\
+\midrule
+Cumplimiento de sprint & $\geq$ 80\% & SP completados / SP planificados \\
+\midrule
+Disponibilidad del equipo & $\geq$ 80\% asistencia & Asistencia a daily y sprint events \\
+\bottomrule
+\end{longtable}
+\captionof{table}{Métricas de proceso del equipo}
+
+\subsection{Métricas de Producto (Externas)}
+
+\begin{longtable}{R{3cm}C{1.5cm}R{9cm}}
+\toprule
+\textbf{Métrica} & \textbf{Target} & \textbf{Cómo se mide} \\
+\midrule
+\endhead
+Precisión del parseo de bases & $\geq$ 70\% & Pruebas contra 10 bases reales \\
+\midrule
+Precisión del motor de reglas & $\geq$ 85\% & Validación contra evaluaciones reales / creadas por expertos \\
+\midrule
+Tiempo de armado de propuesta & $<$ 30 min & Test de usuario cronometrado \\
+\midrule
+Tiempo de revisión por propuesta & $<$ 5 min + alertas & Test de evaluador cronometrado \\
+\midrule
+Satisfacción de usuario (CSAT) & $\geq$ 4/5 & Encuesta post-entrevista \\
+\midrule
+NPS (Net Promoter Score) & $\geq$ 30 & Encuesta a usuarios que probaron el MVP \\
+\bottomrule
+\end{longtable}
+\captionof{table}{Métricas de producto}
+
+% ============================================================
+% SECCIÓN 7: COMUNICACIÓN CON STAKEHOLDERS
+% ============================================================
+\section{Estrategia de Comunicación}
+
+\subsection{Stakeholders del Proyecto}
+
+\begin{longtable}{R{3.5cm}C{2.5cm}R{5cm}C{2.5cm}}
+\toprule
+\textbf{Stakeholder} & \textbf{Rol en el proyecto} & \textbf{Interés} & \textbf{Frecuencia de comunicación} \\
+\midrule
+\endhead
+Equipo de desarrollo & Ejecutores & Técnico, funcional & Daily \\
+\midrule
+Usuarios postulantes (potenciales) & Clientes target & Usabilidad, funcionalidad & Entrevistas S4 \\
+\midrule
+Usuarios evaluadores (potenciales) & Clientes target & Precisión, confiabilidad & Entrevistas S4 \\
+\midrule
+Mentores / Facilitadores de No Country & Evaluadores del proyecto & Progreso, calidad & Review semanal \\
+\midrule
+Comunidad No Country & Red de contacto & Networking, visibilidad & Demo Day \\
+\bottomrule
+\end{longtable}
+\captionof{table}{Stakeholders del proyecto y estrategia de comunicación}
+
+\subsection{Reportes Semanales}
+
+Cada viernes, el PM debe generar y compartir:
+
+\begin{enumerate}
+    \item \textbf{Sprint Review:} Qué se completó, qué no y por qué, demo grabado.
+    \item \textbf{KPI Dashboard:} Velocidad, cobertura, bugs abiertos.
+    \item \textbf{Riesgos actualizados:} Qué riesgos se materializaron, cómo se mitigaron.
+    \item \textbf{Plan para la siguiente semana:} Objetivos del sprint entrante.
+\end{enumerate}
+
+% ============================================================
+% CIERRE
+% ============================================================
+\newpage
+\section*{Control de Cambios}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{llll}
+\toprule
+\textbf{Versión} & \textbf{Fecha} & \textbf{Cambio} & \textbf{Autor} \\
+\midrule
+1.0 & Junio 2026 & Creación inicial del documento & Equipo PM \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\end{document}
